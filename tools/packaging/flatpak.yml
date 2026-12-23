@@ -3,6 +3,8 @@ runtime: org.freedesktop.Platform
 runtime-version: "24.08"
 sdk: org.freedesktop.Sdk
 command: imageviewplus
+# the flatpak-builder of Ubuntu 22.04 looks for a tool that this SDK no longer has
+appstream-compose: false
 finish-args:
   - --share=ipc
   - --socket=fallback-x11
