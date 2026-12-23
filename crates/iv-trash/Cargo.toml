@@ -1,0 +1,14 @@
+[package]
+name = "iv-trash"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+iv-core = { path = "../iv-core" }
+# Declared unmaintained at 5.4.2; kept because it recycles without ever deleting permanently and
+# the workspace forbids the `unsafe` that calling the Shell ourselves would need.
+trash = "5.4.2"

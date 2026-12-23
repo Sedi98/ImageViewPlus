@@ -1,0 +1,43 @@
+[package]
+name = "iv-shell"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+gpui-kit = { version = "1", default-features = false, features = ["gpui-fast", "component", "assets", "x11"] }
+
+iv-core = { path = "../iv-core" }
+iv-color = { path = "../iv-color" }
+iv-display-win = { path = "../iv-display-win" }
+iv-render = { path = "../iv-render" }
+iv-view = { path = "../iv-view" }
+iv-hdr = { path = "../iv-hdr" }
+iv-config = { path = "../iv-config" }
+iv-sort = { path = "../iv-sort" }
+iv-keys = { path = "../iv-keys" }
+iv-codecs = { path = "../iv-codecs" }
+iv-tools = { path = "../iv-tools" }
+iv-print = { path = "../iv-print" }
+iv-print-render = { path = "../iv-print-render" }
+iv-pdf = { path = "../iv-pdf" }
+iv-trash = { path = "../iv-trash" }
+image = { version = "0.25", default-features = false, features = ["png"] }
+half = "2"
+
+[target.'cfg(windows)'.dependencies]
+iv-print-win = { path = "../iv-print-win" }
+
+[target.'cfg(not(windows))'.dependencies]
+iv-print-cups = { path = "../iv-print-cups" }
+
+[dev-dependencies]
+moxcms = "0.8"
+iv-config = { path = "../iv-config" }
+iv-hdr = { path = "../iv-hdr" }
+iv-print = { path = "../iv-print" }
+image = { version = "0.25", default-features = false, features = ["png"] }
+gpui-kit = { version = "1", default-features = false, features = ["gpui-fast", "component", "assets", "x11", "test-support"] }
+
+[lints]
+workspace = true

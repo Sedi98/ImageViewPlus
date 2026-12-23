@@ -1,0 +1,12 @@
+[package]
+name = "iv-pdf"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+iv-core = { path = "../iv-core" }
+image = { version = "0.25", default-features = false, features = ["jpeg"] }

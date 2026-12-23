@@ -1,0 +1,24 @@
+app-id: @ID@
+runtime: org.freedesktop.Platform
+runtime-version: "24.08"
+sdk: org.freedesktop.Sdk
+command: imageviewplus
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --socket=cups
+  - --device=dri
+  # the viewer steps through the whole folder of the opened picture
+  - --filesystem=host
+modules:
+  - name: imageviewplus
+    buildsystem: simple
+    build-commands:
+      - cp -a bin share /app/
+      - mv /app/bin/imageviewplus /app/bin/imageviewplus.bin
+      - install -Dm755 flatpak-run.sh /app/bin/imageviewplus
+    sources:
+      - { type: dir, path: usr/bin, dest: bin }
+      - { type: dir, path: usr/share, dest: share }
+      - { type: file, path: flatpak-run.sh }

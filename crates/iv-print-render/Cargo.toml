@@ -1,0 +1,16 @@
+[package]
+name = "iv-print-render"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+iv-core = { path = "../iv-core" }
+iv-print = { path = "../iv-print" }
+iv-tools = { path = "../iv-tools" }
+# the same text engine that draws SVG files
+resvg = "0.49"
+unicode-segmentation = "1"

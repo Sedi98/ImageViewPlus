@@ -1,0 +1,5 @@
+*.desktop text eol=lf
+*.png binary
+*.ico binary
+*.sh text eol=lf
+*.spec text eol=lf

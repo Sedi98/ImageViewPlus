@@ -1,0 +1,7 @@
+target/
+dist/
+test-files/
+design/
+__pycache__/
+/notes.md
+/tasks/

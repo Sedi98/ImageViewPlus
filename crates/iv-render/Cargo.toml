@@ -1,0 +1,17 @@
+[package]
+name = "iv-render"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+iv-core = { path = "../iv-core" }
+iv-view = { path = "../iv-view" }
+iv-tile = { path = "../iv-tile" }
+iv-hdr = { path = "../iv-hdr" }
+half = "2"
+wgpu = "31"
+pollster = "1"
+
+[lints]
+workspace = true

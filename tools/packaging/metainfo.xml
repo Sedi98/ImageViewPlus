@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>@ID@</id>
+  <name>ImageViewPlus</name>
+  <summary>Image viewer and editor</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>Views BMP, GIF, JPEG, PNG and APNG, WebP, JPEG XL, SVG, Radiance HDR and OpenEXR pictures, edits them and prints them.</p>
+  </description>
+  <launchable type="desktop-id">@DESKTOP@</launchable>
+  <url type="homepage">https://github.com/Sedi98/ImageViewPlus</url>
+  <url type="bugtracker">https://github.com/Sedi98/ImageViewPlus/issues</url>
+  <provides><binary>imageviewplus</binary></provides>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+  <content_rating type="oars-1.1"/>
+</component>

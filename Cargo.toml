@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/iv-core", "crates/iv-hdr", "crates/iv-sort", "crates/iv-keys", "crates/iv-print", "crates/iv-print-render", "crates/iv-pdf", "crates/iv-print-win", "crates/iv-print-cups", "crates/iv-trash", "crates/iv-config", "crates/iv-display-win", "crates/iv-codecs", "crates/iv-view", "crates/iv-tile", "crates/iv-render", "crates/iv-color", "crates/iv-tools", "crates/iv-shell", "crates/iv-app"]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "MIT"
+
+# a shipped program carries no symbol tables
+[profile.release]
+strip = true
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

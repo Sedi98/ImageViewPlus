@@ -1,0 +1,31 @@
+name: imageviewplus
+base: core22
+version: "@VERSION@"
+summary: Image viewer and editor
+description: |
+  Views BMP, GIF, JPEG, PNG and APNG, WebP, JPEG XL, SVG, Radiance HDR and OpenEXR pictures,
+  edits them and prints them.
+grade: stable
+confinement: strict
+license: MIT
+
+apps:
+  imageviewplus:
+    command: usr/bin/imageviewplus
+    desktop: usr/share/applications/imageviewplus.desktop
+    extensions: [gnome]
+    plugs: [home, removable-media, opengl, wayland, x11, cups]
+
+parts:
+  imageviewplus:
+    plugin: dump
+    source: tree
+    stage-packages:
+      - cups-client
+      - libfontconfig1
+      - libvulkan1
+      - libwayland-client0
+      - libxcb1
+      - libxkbcommon-x11-0
+      - libxkbcommon0
+      - mesa-vulkan-drivers

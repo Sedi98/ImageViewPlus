@@ -1,0 +1,13 @@
+[package]
+name = "iv-config"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = "1"
+serde_json = { version = "1", features = ["raw_value"] }
+iv-hdr = { path = "../iv-hdr" }

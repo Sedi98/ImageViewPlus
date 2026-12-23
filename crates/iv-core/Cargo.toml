@@ -1,0 +1,11 @@
+[package]
+name = "iv-core"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+iv-hdr = { path = "../iv-hdr" }

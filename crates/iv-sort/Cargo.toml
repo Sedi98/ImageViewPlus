@@ -1,0 +1,11 @@
+[package]
+name = "iv-sort"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+alphanumeric-sort = { version = "1.5.8", default-features = false }

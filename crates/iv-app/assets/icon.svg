@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- ImageViewPlus: a picture (hill and sun) and the "plus" of the name. Original work, MIT. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b8cff"/>
+      <stop offset="1" stop-color="#1747a6"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#sky)"/>
+  <circle cx="80" cy="82" r="26" fill="#ffd25a"/>
+  <path d="M30 208 L102 122 L138 164 L170 130 L226 208 Z" fill="#ffffff" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M180 44 V108 M148 76 H212" stroke="#ffffff" stroke-width="22" stroke-linecap="round" fill="none"/>
+</svg>

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=ImageViewPlus
+GenericName=Image Viewer
+Comment=View, edit and print pictures
+Exec=imageviewplus %f
+Icon=imageviewplus
+Terminal=false
+Categories=Graphics;Viewer;
+StartupNotify=true
+StartupWMClass=imageviewplus
+MimeType=image/bmp;image/gif;image/jpeg;image/png;image/webp;image/jxl;image/svg+xml;image/vnd.radiance;image/x-exr;

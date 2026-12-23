@@ -1,0 +1,13 @@
+[package]
+name = "iv-tile"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+iv-core = { path = "../iv-core" }
+iv-view = { path = "../iv-view" }
+half = "2"
+
+[lints]
+workspace = true

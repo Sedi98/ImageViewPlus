@@ -1,0 +1,14 @@
+[package]
+name = "iv-display-win"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+# The one crate that may hold `unsafe`: the workspace lints (`forbid`) are deliberately not
+# inherited, and `deny` is lifted for the FFI module only.
+[lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_ColorSystem"] }
