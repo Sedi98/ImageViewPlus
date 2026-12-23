@@ -80,8 +80,8 @@ markup).
 
 ## Repository
 
-`main` requires a pull request with the owner's review and green `check (linux)` and
-`check (windows)` jobs; the admin can push directly. Pushing a `v*` tag publishes a release
+`main` requires a pull request with green `check (linux)`, `check (windows)` and `check (macos)`
+jobs, resolved conversations and linear history (no approval needed); the admin can push directly. Pushing a `v*` tag publishes a release
 (`.github/workflows/release.yml`), and so it needs the owner's go-ahead.
 
 Do not add `Co-Authored-By: Claude` or any other Claude attribution to commit messages or pull
