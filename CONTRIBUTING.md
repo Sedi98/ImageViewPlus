@@ -13,7 +13,8 @@ problems use the private route in [SECURITY.md](SECURITY.md) instead of a public
 
 Building is described in the [README](README.md#build-from-source).
 
-Before sending a pull request, both of these must pass without failures or warnings:
+Before sending a pull request, both of these must pass without failures or warnings. CI runs them on
+Linux and Windows, and a pull request cannot be merged until both are green:
 
 ```sh
 cargo test --workspace
