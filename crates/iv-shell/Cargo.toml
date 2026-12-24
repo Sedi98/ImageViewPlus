@@ -32,7 +32,7 @@ iv-print-win = { path = "../iv-print-win" }
 iv-print-cups = { path = "../iv-print-cups" }
 
 [dev-dependencies]
-moxcms = "0.8"
+moxcms = "0.9"
 iv-config = { path = "../iv-config" }
 iv-hdr = { path = "../iv-hdr" }
 iv-print = { path = "../iv-print" }
