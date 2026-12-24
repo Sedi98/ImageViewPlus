@@ -4,7 +4,7 @@ members = ["crates/iv-i18n", "crates/iv-core", "crates/iv-hdr", "crates/iv-sort"
 
 [workspace.package]
 edition = "2024"
-version = "0.1.0"
+version = "0.2.0"
 license = "MIT"
 
 # a shipped program carries no symbol tables
