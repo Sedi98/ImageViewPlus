@@ -18,7 +18,7 @@ impl Decoder for SvgCodec {
         if !looks_like_svg(bytes) {
             return Err(Error::NotThisFormat);
         }
-        let tree = usvg::Tree::from_data(bytes, &usvg::Options::default())
+        let tree = usvg::Tree::from_data(bytes, &usvg::Options::default(), &usvg::Resolvers::default())
             .map_err(|e| Error::Other(format!("cannot parse svg: {e}")))?;
         let size = tree.size().to_int_size();
         let (w, h) = (size.width(), size.height());
