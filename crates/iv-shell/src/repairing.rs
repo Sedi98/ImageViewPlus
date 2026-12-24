@@ -1,6 +1,7 @@
 //! The Repair tab: what was brushed over is filled in from its surroundings in the background, as
 //! one step of the edit. The rules of the fill are in [`iv_tools::repair`].
 
+use iv_i18n::tf;
 use std::sync::Arc;
 
 use gpui_kit::component::slider::{SliderEvent, SliderState};
@@ -72,7 +73,7 @@ impl ViewerShell {
                 match result {
                     Ok(Some(out)) => this.commit_edit(Arc::new(out), cx),
                     Ok(None) => {}
-                    Err(e) => this.state.set_notice(format!("Cannot remove: {e}")),
+                    Err(e) => this.state.set_notice(tf("status.cannot_remove", &[("error", &e)])),
                 }
                 cx.notify();
             })

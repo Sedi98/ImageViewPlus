@@ -9,6 +9,7 @@ name = "imageviewplus"
 path = "src/main.rs"
 
 [dependencies]
+iv-i18n = { path = "../iv-i18n" }
 gpui-kit = { version = "1", default-features = false, features = ["gpui-fast", "component", "assets", "x11"] }
 iv-shell = { path = "../iv-shell" }
 iv-config = { path = "../iv-config" }

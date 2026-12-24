@@ -4,12 +4,13 @@
 //! `lp` hands the PDF to the print queue, which takes a copy; "sent" means queued, not printed. The
 //! job takes the queue's default settings.
 
+use iv_i18n::{t, tf};
 use iv_core::{Error, PrintBackend, Result, printer_names};
 use std::io::ErrorKind;
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
 
-const MISSING: &str = "the CUPS client programs (lp, lpstat) are not installed";
+const MISSING: &str = "print.no_cups";
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct CupsPrintProvider;
@@ -38,7 +39,7 @@ pub fn print_command(printer: &str, pdf: &Path) -> Command {
 
 fn run(what: &str, mut command: Command) -> Result<Output> {
     let out = command.output().map_err(|e| match e.kind() {
-        ErrorKind::NotFound => Error::Other(format!("{what}: {MISSING}")),
+        ErrorKind::NotFound => Error::Other(format!("{what}: {}", t(MISSING))),
         _ => Error::Other(format!("{what}: {e}")),
     })?;
     if out.status.success() {
@@ -54,18 +55,18 @@ fn run(what: &str, mut command: Command) -> Result<Output> {
 
 impl PrintBackend for CupsPrintProvider {
     fn printers(&self) -> Result<Vec<String>> {
-        let out = run("cannot list printers", list_command())?;
+        let out = run(t("print.cannot_list"), list_command())?;
         Ok(printer_names(&String::from_utf8_lossy(&out.stdout)))
     }
 
     fn print_pdf(&self, printer: &str, pdf: &Path) -> Result<()> {
         if printer.trim().is_empty() || printer.chars().any(char::is_control) {
-            return Err(Error::Other(format!("not a usable printer name: {printer:?}")));
+            return Err(Error::Other(tf("print.bad_printer", &[("name", &format!("{printer:?}"))])));
         }
         if !pdf.is_file() {
-            return Err(Error::Other(format!("{} does not exist", pdf.display())));
+            return Err(Error::Other(tf("print.missing_file", &[("path", &pdf.display())])));
         }
-        run("cannot print", print_command(printer, pdf)).map(drop)
+        run(t("print.cannot_print"), print_command(printer, pdf)).map(drop)
     }
 }
 
@@ -88,7 +89,7 @@ mod tests {
     #[test]
     fn a_missing_program_says_what_to_install() {
         let error = run("cannot print", command("iv-no-such-program")).unwrap_err();
-        assert!(error.to_string().contains(MISSING), "{error}");
+        assert!(error.to_string().contains(t(MISSING)), "{error}");
     }
 
     #[test]

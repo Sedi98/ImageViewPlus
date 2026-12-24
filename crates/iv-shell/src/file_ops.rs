@@ -1,6 +1,7 @@
 //! Commands on the file on screen: delete (to the recycle bin), copy the image, show in the file
 //! manager.
 
+use iv_i18n::{t, tf};
 use std::path::{Path, PathBuf};
 
 use gpui_kit::component::WindowExt as _;
@@ -10,7 +11,7 @@ use gpui_kit::{AppContext as _, AsyncApp, ClipboardItem, Context, Image, ImageFo
 
 use crate::viewer_shell::{ViewerShell, file_name};
 
-const TRASHED: &str = if cfg!(windows) { "The file is moved to the Recycle Bin." } else { "The file is moved to the Trash." };
+const TRASHED: &str = if cfg!(windows) { "delete.to_recycle_bin" } else { "delete.to_trash" };
 
 impl ViewerShell {
     /// Ask, then move the file on screen to the recycle bin.
@@ -22,14 +23,14 @@ impl ViewerShell {
         let Some(path) = self.current_file().map(Path::to_path_buf) else { return };
         self.stop_slideshow(cx);
         let shell = cx.entity().downgrade();
-        let title = format!("Delete \"{}\"?", file_name(&path));
+        let title = tf("delete.title", &[("name", &file_name(&path))]);
         window.open_alert_dialog(cx, move |dialog, _, _| {
             let (shell, path) = (shell.clone(), path.clone());
             dialog
                 .confirm()
                 .title(title.clone())
-                .description(TRASHED)
-                .button_props(DialogButtonProps::default().ok_text("Delete").ok_variant(ButtonVariant::Danger))
+                .description(t(TRASHED))
+                .button_props(DialogButtonProps::default().ok_text(t("common.delete")).ok_variant(ButtonVariant::Danger).cancel_text(t("common.cancel")))
                 .on_ok(move |_, _, cx| {
                     shell.update(cx, |this, cx| this.delete_file(path.clone(), cx)).ok();
                     true
@@ -45,7 +46,7 @@ impl ViewerShell {
             this.update(cx, |this, cx| match outcome {
                 Ok(()) => this.forget_file(&path, cx),
                 Err(e) => {
-                    this.state.set_notice(format!("Cannot delete {}: {e}", file_name(&path)));
+                    this.state.set_notice(tf("status.cannot_delete", &[("name", &file_name(&path)), ("error", &e)]));
                     cx.notify();
                 }
             })
@@ -71,9 +72,9 @@ impl ViewerShell {
                 match png {
                     Ok(bytes) => {
                         cx.write_to_clipboard(ClipboardItem::new_image(&Image::from_bytes(ImageFormat::Png, bytes)));
-                        this.state.set_notice("Copied the image");
+                        this.state.set_notice(t("status.copied_image"));
                     }
-                    Err(e) => this.state.set_notice(format!("Cannot copy: {e}")),
+                    Err(e) => this.state.set_notice(tf("status.cannot_copy", &[("error", &e)])),
                 }
                 cx.notify();
             })

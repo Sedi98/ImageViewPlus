@@ -1,6 +1,7 @@
 //! The bar under the image: the filmstrip and slideshow buttons and what the file is on the left, the info panel's button in the middle,
 //! zoom and full screen on the right. Buttons dispatch the same actions as the hotkeys.
 
+use iv_i18n::t;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
@@ -122,7 +123,7 @@ impl BottomBar {
             .ghost()
             .small()
             .label(percent)
-            .tooltip("Zoom level")
+            .tooltip(t("bar.zoom_level"))
             .dropdown_caret(true)
             .disabled(no_image)
             // grows upwards, out of the bar
@@ -132,7 +133,7 @@ impl BottomBar {
                     .scrollable(true)
                     .max_h(window.viewport_size().height - px(80.));
                 if let Some(fit) = crate::actions::action("fitToWindow") {
-                    popup = popup.menu("Fit to window", fit).separator();
+                    popup = popup.menu(t("action.fitToWindow"), fit).separator();
                 }
                 for level in LEVELS {
                     let shell = shell.clone();
@@ -157,7 +158,7 @@ impl BottomBar {
                     .id("bottom-slider")
                     .test_support()
                     .w(px(120.))
-                    .child(Slider::new(&self.slider).accessibility_label("Zoom").disabled(no_image)),
+                    .child(Slider::new(&self.slider).accessibility_label(t("bar.zoom")).disabled(no_image)),
             );
         }
         let screen_icon = if self.full_screen { IconName::Minimize2 } else { IconName::Maximize2 };

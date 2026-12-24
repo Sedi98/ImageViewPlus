@@ -31,6 +31,7 @@ fn full() -> Config {
             compression: 0.25,
             saturation: 0.5,
         },
+        theme: ThemeChoice::Dark,
         sort_descending: true,
         show_checkerboard: false,
         background: Some([1, 0xAB, 255]),
@@ -67,7 +68,7 @@ fn the_keys_in_the_file_are_the_documented_ones() {
     assert_eq!(doc["toneMap"]["referenceWhiteNits"], 150.0);
     assert_eq!(doc["toneMap"]["highlightCompression"], 0.25);
     assert_eq!(doc["canvasColor"], "#01ABFF");
-    for key in ["sortDescending", "showCheckerboard", "zoomSpeed", "hotkeys", "tools", "externalTools"] {
+    for key in ["theme", "sortDescending", "showCheckerboard", "zoomSpeed", "hotkeys", "tools", "externalTools"] {
         assert!(doc.get(key).is_some(), "{key}");
     }
     let plain: Value = serde_json::from_str(&render(&Config::default())).unwrap();
@@ -85,7 +86,7 @@ fn a_broken_document_gives_the_defaults() {
 fn a_bad_entry_keeps_its_default_and_leaves_its_neighbours() {
     let c = parse(
         r#"{"sortDescending": "yes", "showCheckerboard": false, "zoomSpeed": 1e999, "unknown": 1,
-            "canvasColor": "red", "toneMap": {"mode": "reinhard", "exposure": 1e999, "saturation": 0.5},
+            "canvasColor": "red", "theme": "blue", "toneMap": {"mode": "reinhard", "exposure": 1e999, "saturation": 0.5},
             "hotkeys": {"a": "Ctrl++", "b": "", "c": 4, "d": "None", "e": "Alt+X"},
             "tools": {"a": 1, "b": [], "c": {"k": 1}, "d": {"k": 1e999}}, "externalTools": 7}"#,
     );
@@ -97,6 +98,13 @@ fn a_bad_entry_keeps_its_default_and_leaves_its_neighbours() {
         ..Config::default()
     };
     assert_eq!(c, want);
+}
+
+#[test]
+fn theme_names_any_case() {
+    for (name, theme) in [("system", ThemeChoice::System), ("LIGHT", ThemeChoice::Light), ("Dark", ThemeChoice::Dark)] {
+        assert_eq!(parse(&format!(r#"{{"theme": "{name}"}}"#)).theme, theme);
+    }
 }
 
 #[test]

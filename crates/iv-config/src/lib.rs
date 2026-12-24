@@ -25,6 +25,32 @@ const MODES: [(Operator, &str); 3] = [
     (Operator::Filmic, "Filmic"),
 ];
 
+/// Light or dark: the system's choice, or one of the two whatever the system says.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum ThemeChoice {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+impl ThemeChoice {
+    pub const ALL: [Self; 3] = [Self::System, Self::Light, Self::Dark];
+
+    /// The name in the settings and in the file.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::System => "System",
+            Self::Light => "Light",
+            Self::Dark => "Dark",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|choice| choice.name().eq_ignore_ascii_case(name))
+    }
+}
+
 /// A program the user can open the current file with.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExternalTool {
@@ -38,6 +64,7 @@ pub struct ExternalTool {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Config {
     pub tone_map: ToneOptions,
+    pub theme: ThemeChoice,
     pub sort_descending: bool,
     pub show_checkerboard: bool,
     /// `None` is the theme's colour.
@@ -54,6 +81,7 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             tone_map: ToneOptions::default(),
+            theme: ThemeChoice::default(),
             sort_descending: false,
             show_checkerboard: true,
             background: None,
@@ -150,6 +178,7 @@ fn parse(document: &str) -> Config {
     let tools = field::<Fields>(&doc, "tools").unwrap_or_default();
     Config {
         tone_map: field::<Fields>(&doc, "toneMap").map_or(d.tone_map, |f| tone_options(&f)),
+        theme: text(&doc, "theme").and_then(|t| ThemeChoice::from_name(&t)).unwrap_or(d.theme),
         sort_descending: field(&doc, "sortDescending").unwrap_or(d.sort_descending),
         show_checkerboard: field(&doc, "showCheckerboard").unwrap_or(d.show_checkerboard),
         background: text(&doc, "canvasColor").and_then(|c| parse_color(&c)),
@@ -182,6 +211,7 @@ fn render(config: &Config) -> String {
             "highlightCompression": tone.compression,
             "saturation": tone.saturation,
         },
+        "theme": config.theme.name(),
         "sortDescending": config.sort_descending,
         "showCheckerboard": config.show_checkerboard,
         "zoomSpeed": config.zoom_speed,

@@ -50,6 +50,11 @@ applies the monitor's ICC transform before handing GPUI an image.
 in `iv-render/src/shader.wgsl`: keep the two in agreement. `iv-shell/src/displayed.rs` produces the
 8-bit picture "as seen", which color picking, resize, save, copy and print work on.
 
+**Interface language.** Every text the user reads is a key of `locales/<code>.json`, looked up
+with `iv_i18n::t` / `tf` (GPUI-free, so the logic crates use it too). `iv-i18n/build.rs` embeds
+whatever files the folder holds: a language is added or edited without touching code. Ids and names
+written to `config.json` stay English.
+
 **Editing.** The operations are pure functions in `iv-tools`. In the shell each has a state module
 and a panel (`enhancing.rs` / `enhance_panel.rs`, and likewise for stylize, repair, resize,
 markup).
@@ -59,7 +64,9 @@ markup).
 
 ## Changes that span several places
 
-- **A new command:** `ACTIONS` in `iv-keys` (id and default keys), the GPUI action in
+- **A new text:** its key in `locales/en.json` and in every other file there; the `iv-i18n` tests
+  fail on a missing, unused or differently filled key.
+- **A new command:** `ACTIONS` in `iv-keys` (id, `action.<id>` text key and default keys), the GPUI action in
   `iv-shell/src/actions.rs`, then `iv-shell/src/menu.rs`, whose test requires every action to be in
   the "..." menu or in its `elsewhere` list. The settings window lists it automatically.
 - **A new file format:** the decoder and its registration in `iv-codecs`, plus the file
@@ -74,8 +81,8 @@ markup).
 - Some formats and algorithms were removed or avoided for patent reasons. Before changing HDR
   transfer functions, object removal, auto enhance or the filters, read the record in
   `tasks/todo.md`.
-- Before UI work, use the `gpui-kit` and `gpui-kit-design-guides` skills. UI text is English,
-  colors come from theme tokens only, and light and dark themes must both work.
+- Before UI work, use the `gpui-kit` and `gpui-kit-design-guides` skills. UI text comes from
+  `locales/`, colors come from theme tokens only, and light and dark themes must both work.
 - `tasks/todo.md` is the local work log (in Azerbaijani, ignored by git). Never add it to a commit.
 
 ## Repository

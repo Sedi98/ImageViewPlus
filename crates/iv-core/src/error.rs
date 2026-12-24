@@ -22,7 +22,7 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NotThisFormat => f.write_str("not the format of this decoder"),
-            Self::Unsupported => f.write_str("no decoder for this file"),
+            Self::Unsupported => f.write_str(iv_i18n::t("codec.no_decoder")),
             Self::InvalidBuffer(why) => write!(f, "bad pixel buffer: {why}"),
             Self::Io(e) => e.fmt(f),
             Self::Other(message) => f.write_str(message),

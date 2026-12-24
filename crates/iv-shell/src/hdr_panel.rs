@@ -2,6 +2,7 @@
 //! screen. The mode is the user's setting for every picture; the exposure is this picture's alone
 //! and is never saved. Save, copy and print take what is seen, so both count there too.
 
+use iv_i18n::t;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::popover::Popover;
 use gpui_kit::component::radio::RadioGroup;
@@ -18,7 +19,7 @@ use crate::actions::SLIDER_CONTEXT;
 use crate::viewer_shell::ViewerShell;
 
 const MODES: [(Operator, &str); 3] = [
-    (Operator::Off, "Off"),
+    (Operator::Off, "hdr.off"),
     (Operator::Reinhard, "Reinhard"),
     (Operator::Filmic, "Filmic"),
 ];
@@ -86,7 +87,7 @@ impl HdrButton {
         let popover = Popover::new("bottom-hdr-popover")
             // grows upwards, out of the bar
             .anchor(Anchor::BottomRight)
-            .trigger(Button::new("bottom-hdr-button").ghost().small().label("HDR").tooltip("HDR tone mapping"))
+            .trigger(Button::new("bottom-hdr-button").ghost().small().label("HDR").tooltip(t("hdr.tooltip")))
             .on_open_change(move |open: &bool, _: &mut Window, cx: &mut App| {
                 if *open {
                     opened.update(cx, |shell, cx| shell.stop_slideshow(cx)).ok();
@@ -104,10 +105,10 @@ impl HdrButton {
                     .flex_col()
                     .gap_2()
                     .w(px(320.))
-                    .child("Mode")
+                    .child(t("hdr.mode"))
                     .child(
                         RadioGroup::horizontal("tone-mode")
-                            .children(MODES.iter().map(|(_, name)| *name))
+                            .children(MODES.iter().map(|(_, name)| t(name)))
                             .selected_index(selected)
                             .on_change(move |i: &usize, _, cx| {
                                 shell.update(cx, |s, cx| s.set_tone_mode(MODES[*i].0, cx)).ok();
@@ -118,10 +119,10 @@ impl HdrButton {
                             .flex()
                             .justify_between()
                             .pt_2()
-                            .child("Exposure (EV)")
+                            .child(t("hdr.exposure"))
                             .child(div().text_color(cx.theme().muted_foreground).child(format!("{exposure:.1}"))),
                     )
-                    .child(Slider::new(&slider).accessibility_label("Exposure (EV)"))
+                    .child(Slider::new(&slider).accessibility_label(t("hdr.exposure")))
             });
         div().id("bottom-hdr").test_support().child(popover)
     }

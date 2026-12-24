@@ -1,6 +1,7 @@
 //! The crop tool on the shell: the mouse on the frame, the ratio, applying it and the frame with
 //! its handles drawn over the picture. The rules of the frame are in [`Cropping`].
 
+use iv_i18n::tf;
 use std::sync::Arc;
 
 use gpui_kit::{Context, Div, IntoElement, ParentElement as _, Styled as _, div, px};
@@ -70,7 +71,7 @@ impl ViewerShell {
         match self.cropping.apply(&buffer) {
             Ok(out) => self.commit_edit(Arc::new(out), cx),
             Err(e) => {
-                self.state.set_notice(format!("Cannot crop: {e}"));
+                self.state.set_notice(tf("status.cannot_crop", &[("error", &e)]));
                 cx.notify();
             }
         }

@@ -6,6 +6,7 @@
 //! not printed. Nothing is interpolated into a script: the printer name and file path travel in
 //! environment variables, so no name can inject a command.
 
+use iv_i18n::{t, tf};
 use iv_core::{Error, PrintBackend, Result, printer_names};
 use std::path::Path;
 use std::process::{Command, Output, Stdio};
@@ -59,22 +60,22 @@ fn failure(what: &str, out: &Output) -> Error {
 
 impl PrintBackend for WindowsPrintProvider {
     fn printers(&self) -> Result<Vec<String>> {
-        let out = list_command().output().map_err(|e| Error::Other(format!("cannot list printers: {e}")))?;
+        let out = list_command().output().map_err(|e| Error::Other(format!("{}: {e}", t("print.cannot_list"))))?;
         if !out.status.success() {
-            return Err(failure("cannot list printers", &out));
+            return Err(failure(t("print.cannot_list"), &out));
         }
         Ok(printer_names(&String::from_utf8_lossy(&out.stdout)))
     }
 
     fn print_pdf(&self, printer: &str, pdf: &Path) -> Result<()> {
         if !valid_printer_name(printer) {
-            return Err(Error::Other(format!("not a usable printer name: {printer:?}")));
+            return Err(Error::Other(tf("print.bad_printer", &[("name", &format!("{printer:?}"))])));
         }
         if !pdf.is_file() {
-            return Err(Error::Other(format!("{} does not exist", pdf.display())));
+            return Err(Error::Other(tf("print.missing_file", &[("path", &pdf.display())])));
         }
-        let out = print_command(printer, pdf).output().map_err(|e| Error::Other(format!("cannot start printing: {e}")))?;
-        if out.status.success() { Ok(()) } else { Err(failure("cannot print (is a PDF program that can print installed?)", &out)) }
+        let out = print_command(printer, pdf).output().map_err(|e| Error::Other(tf("print.cannot_start", &[("error", &e)])))?;
+        if out.status.success() { Ok(()) } else { Err(failure(t("print.needs_pdf_program"), &out)) }
     }
 }
 

@@ -1,14 +1,17 @@
-//! The settings sheet: sort order, backdrop, zoom speed, the finer points of HDR tone mapping and
+//! The settings sheet: theme, sort order, backdrop, zoom speed, the finer points of HDR tone mapping and
 //! the hotkey list. Mode and exposure are next to the picture (`hdr_panel`).
 //! Owns only what is on screen (slider/input state, which hotkey is being captured); the
 //! settings themselves live in `ViewerShell`, which applies and saves them.
 
+use iv_i18n::{t, tf};
 use gpui_kit::component::{
     ActiveTheme,
+    IndexPath,
     Sizable as _,
     button::{Button, ButtonVariants as _},
     form::{Field, Form},
     input::{Input, InputEvent, InputState},
+    select::{Select, SelectEvent, SelectState},
     slider::{Slider, SliderEvent, SliderState, SliderValue},
     switch::Switch,
 };
@@ -17,7 +20,7 @@ use gpui_kit::{
     KeyDownEvent, Keystroke, ParentElement as _, Render, SharedString,
     Styled as _, Subscription, WeakEntity, Window, div,
 };
-use iv_config::{Config, ZOOM_SPEED_RANGE, color_to_hex, parse_color};
+use iv_config::{Config, ThemeChoice, ZOOM_SPEED_RANGE, color_to_hex, parse_color};
 use iv_hdr::ToneOptions;
 use iv_keys::{ACTIONS, Hotkey, UNBOUND};
 
@@ -38,10 +41,19 @@ fn single(value: &SliderValue) -> f64 {
     }
 }
 
+fn theme_name(choice: ThemeChoice) -> &'static str {
+    t(match choice {
+        ThemeChoice::System => "settings.theme_system",
+        ThemeChoice::Light => "settings.theme_light",
+        ThemeChoice::Dark => "settings.theme_dark",
+    })
+}
+
 pub struct SettingsPanel {
     shell: WeakEntity<ViewerShell>,
     /// Mirror of the shell's config, refreshed after every edit.
     config: Config,
+    theme: Entity<SelectState<Vec<SharedString>>>,
     white: Entity<SliderState>,
     compression: Entity<SliderState>,
     saturation: Entity<SliderState>,
@@ -61,15 +73,18 @@ impl SettingsPanel {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let t = config.tone_map;
-        let white = cx.new(|_| ranged(ToneOptions::WHITE_NITS_RANGE, 1.0, t.white_nits));
-        let compression = cx.new(|_| ranged(ToneOptions::COMPRESSION_RANGE, 0.05, t.compression));
-        let saturation = cx.new(|_| ranged(ToneOptions::SATURATION_RANGE, 0.05, t.saturation));
+        let tone = config.tone_map;
+        let names: Vec<SharedString> = ThemeChoice::ALL.iter().map(|&c| theme_name(c).into()).collect();
+        let row = ThemeChoice::ALL.iter().position(|&c| c == config.theme).map(IndexPath::new);
+        let theme = cx.new(|cx| SelectState::new(names, row, window, cx));
+        let white = cx.new(|_| ranged(ToneOptions::WHITE_NITS_RANGE, 1.0, tone.white_nits));
+        let compression = cx.new(|_| ranged(ToneOptions::COMPRESSION_RANGE, 0.05, tone.compression));
+        let saturation = cx.new(|_| ranged(ToneOptions::SATURATION_RANGE, 0.05, tone.saturation));
         let zoom_speed = cx.new(|_| {
             slider(ZOOM_SPEED_RANGE.0 as f32, ZOOM_SPEED_RANGE.1 as f32, 0.1, config.zoom_speed)
         });
         let hex = config.background.map(color_to_hex).unwrap_or_default();
-        let background = cx.new(|cx| InputState::new(window, cx).placeholder("Follows the theme").default_value(hex));
+        let background = cx.new(|cx| InputState::new(window, cx).placeholder(t("settings.background_hint")).default_value(hex));
 
         let mut subscriptions = Vec::new();
         // `Change` previews while dragging; `Release` saves once.
@@ -103,9 +118,18 @@ impl SettingsPanel {
             }
         }));
 
+        subscriptions.push(cx.subscribe_in(&theme, window, |this, _, event, _, cx| {
+            let SelectEvent::<Vec<SharedString>>::Confirm(name) = event;
+            let choice = |n: &SharedString| ThemeChoice::ALL.into_iter().find(|&c| theme_name(c) == n.as_ref());
+            if let Some(choice) = name.as_ref().and_then(choice) {
+                this.set_theme(choice, cx);
+            }
+        }));
+
         Self {
             shell,
             config,
+            theme,
             white,
             compression,
             saturation,
@@ -143,6 +167,10 @@ impl SettingsPanel {
 
     pub fn background_is_valid(&self) -> bool {
         self.background_ok
+    }
+
+    pub fn set_theme(&mut self, theme: ThemeChoice, cx: &mut Context<Self>) {
+        self.edit(true, |c| c.theme = theme, cx);
     }
 
     pub fn set_checkerboard(&mut self, on: bool, cx: &mut Context<Self>) {
@@ -242,14 +270,14 @@ impl SettingsPanel {
             .map(|def| {
                 let keys = resolved.for_action(def.id);
                 let text = if self.capturing == Some(def.id) {
-                    "Press keys… (Esc cancels, Delete unbinds)".to_owned()
+                    t("settings.press_keys").to_owned()
                 } else if keys.is_empty() {
-                    "Unbound".to_owned()
+                    t("settings.unbound").to_owned()
                 } else {
                     keys.iter().map(|k| k.to_string()).collect::<Vec<_>>().join(", ")
                 };
                 let id = def.id;
-                Field::new().label(def.label).child(
+                Field::new().label(t(def.text_key)).child(
                     div()
                         .flex()
                         .items_center()
@@ -265,7 +293,7 @@ impl SettingsPanel {
                             Button::new(SharedString::from(format!("hotkey-reset-{id}")))
                                 .ghost()
                                 .small()
-                                .label("Reset")
+                                .label(t("common.reset"))
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.set_hotkey(id, None, cx)
                                 })),
@@ -277,18 +305,18 @@ impl SettingsPanel {
 
     fn conflict_notes(&self, cx: &mut Context<Self>) -> Vec<String> {
         let Some(shell) = self.shell.upgrade() else { return Vec::new() };
-        let label = |id: &str| ACTIONS.iter().find(|a| a.id == id).map_or(id.to_owned(), |a| a.label.to_owned());
+        let label = |id: &str| ACTIONS.iter().find(|a| a.id == id).map_or(id.to_owned(), |a| t(a.text_key).to_owned());
         let shell = shell.read(cx);
         let mut notes: Vec<String> = shell
             .hotkeys()
             .conflicts
             .iter()
             .map(|c| {
-                format!("{} is used by {}, so {} lost it.", c.hotkey, label(c.kept), label(c.dropped))
+                tf("settings.conflict", &[("key", &c.hotkey), ("kept", &label(c.kept)), ("dropped", &label(c.dropped))])
             })
             .collect();
         notes.extend(
-            shell.hotkeys().ignored.iter().map(|(id, text)| format!("Ignored {id}: \"{text}\".")),
+            shell.hotkeys().ignored.iter().map(|(id, text)| tf("settings.ignored", &[("id", id), ("text", text)])),
         );
         notes
     }
@@ -296,25 +324,26 @@ impl SettingsPanel {
 
 impl Render for SettingsPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let t = self.config.tone_map;
+        let tone_map = self.config.tone_map;
         let notes = self.conflict_notes(cx);
 
         let tone = Form::new()
-            .child(self.slider_row("Reference white (nits)", &self.white, t.white_nits, 0))
-            .child(self.slider_row("Highlight compression", &self.compression, t.compression, 2))
-            .child(self.slider_row("Saturation", &self.saturation, t.saturation, 2));
+            .child(self.slider_row(t("settings.reference_white"), &self.white, tone_map.white_nits, 0))
+            .child(self.slider_row(t("settings.compression"), &self.compression, tone_map.compression, 2))
+            .child(self.slider_row(t("common.saturation"), &self.saturation, tone_map.saturation, 2));
 
-        let mut background = Field::new().label("Background").child(Input::new(&self.background));
+        let mut background = Field::new().label(t("settings.background")).child(Input::new(&self.background));
         if !self.background_ok {
             background =
-                background.child(div().text_color(cx.theme().danger).child("Use the form #RRGGBB."));
+                background.child(div().text_color(cx.theme().danger).child(t("settings.bad_color")));
         }
 
         let view = Form::new()
+            .child(Field::new().label(t("settings.theme")).child(Select::new(&self.theme).id("settings-theme").accessibility_label(t("settings.theme"))))
             .child(
                 Field::new().label_indent(false).child(
                     Switch::new("checkerboard")
-                        .label("Checkerboard behind transparent pixels")
+                        .label(t("settings.checkerboard"))
                         .checked(self.config.show_checkerboard)
                         .on_change(cx.listener(|this, on: &bool, _, cx| this.set_checkerboard(*on, cx))),
                 ),
@@ -323,12 +352,12 @@ impl Render for SettingsPanel {
             .child(
                 Field::new().label_indent(false).child(
                     Switch::new("sort-descending")
-                        .label("Sort images in descending order")
+                        .label(t("settings.sort_descending"))
                         .checked(self.config.sort_descending)
                         .on_change(cx.listener(|this, on: &bool, _, cx| this.set_sort_descending(*on, cx))),
                 ),
             )
-            .child(self.slider_row("Zoom speed", &self.zoom_speed, self.config.zoom_speed, 1));
+            .child(self.slider_row(t("settings.zoom_speed"), &self.zoom_speed, self.config.zoom_speed, 1));
 
         let heading = |text: &'static str| div().pt_2().text_color(cx.theme().muted_foreground).child(text);
         div()
@@ -342,11 +371,11 @@ impl Render for SettingsPanel {
             .flex()
             .flex_col()
             .gap_3()
-            .child(heading("View"))
+            .child(heading(t("settings.view")))
             .child(view)
-            .child(heading("Advanced HDR"))
+            .child(heading(t("settings.advanced_hdr")))
             .child(tone)
-            .child(heading("Keyboard shortcuts"))
+            .child(heading(t("settings.shortcuts")))
             .child(Form::new().children(self.hotkey_rows(cx)))
             .children(notes.into_iter().map(|n| div().text_color(cx.theme().muted_foreground).child(n)))
     }

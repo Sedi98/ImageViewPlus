@@ -504,6 +504,32 @@ fn panel_edits_apply_and_save_through_the_shell(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn a_chosen_theme_outlasts_the_system_and_is_saved(cx: &mut TestAppContext) {
+    use gpui_kit::component::ActiveTheme as _;
+    use iv_config::ThemeChoice;
+
+    let (handle, shell) = open(cx, true);
+    let dir = TempDir::new("theme");
+    let path = dir.0.join("config.json");
+    shell.update(cx, |s, _| s.set_store(iv_config::ConfigStore::new(&path)));
+    let follow = |cx: &mut TestAppContext| {
+        cx.update_window(handle, |_, window, cx| iv_shell::follow_system_theme(window, cx)).unwrap();
+    };
+    follow(cx);
+    let panel = panel(cx, handle, &shell);
+
+    panel.update(cx, |p, cx| p.set_theme(ThemeChoice::Dark, cx));
+    cx.update(|cx| assert!(cx.theme().is_dark()));
+    assert_eq!(iv_config::ConfigStore::new(&path).load().theme, ThemeChoice::Dark);
+    // the system is light; asking it again must not undo the choice
+    follow(cx);
+    cx.update(|cx| assert!(cx.theme().is_dark()));
+
+    panel.update(cx, |p, cx| p.set_theme(ThemeChoice::System, cx));
+    cx.update(|cx| assert!(!cx.theme().is_dark()));
+}
+
+#[gpui_kit::test]
 fn capturing_a_key_rebinds_it_for_real(cx: &mut TestAppContext) {
     use gpui_kit::Keystroke;
     let (handle, shell) = open(cx, true);

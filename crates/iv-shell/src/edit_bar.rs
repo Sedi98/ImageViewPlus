@@ -1,6 +1,7 @@
 //! The title bar in edit mode: Back, compare, Revert, Undo, Redo and markup on the left, the file
 //! name in the middle, "..." and the Save menu on the right.
 
+use iv_i18n::t;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{Disableable as _, Icon, Selectable as _, TitleBar};
@@ -58,7 +59,7 @@ impl EditBar {
         let compare = Button::new("edit-compare")
             .ghost()
             .icon(Icon::new(IconName::Columns2))
-            .tooltip("Compare with the original")
+            .tooltip(t("bar.compare"))
             .selected(status.comparing)
             .disabled(!status.changed)
             .on_click(move |_, window, cx| {
@@ -69,13 +70,13 @@ impl EditBar {
         let keys = self.focus.clone();
         let revert = Button::new("edit-revert")
             .ghost()
-            .tooltip("Revert to the original")
+            .tooltip(t("bar.revert_tip"))
             .disabled(!status.changed)
             .on_click(move |_, window, cx| {
                 keys.focus(window, cx);
                 shell.update(cx, |t, cx| t.revert(cx)).ok();
             });
-        let revert = if narrow { revert.icon(Icon::new(IconName::RotateCcw)) } else { revert.label("Revert") };
+        let revert = if narrow { revert.icon(Icon::new(IconName::RotateCcw)) } else { revert.label(t("bar.revert")) };
 
         let mut left = div()
             .id("edit-toolbar")
@@ -96,7 +97,7 @@ impl EditBar {
             Button::new("edit-markup")
                 .ghost()
                 .icon(Icon::new(IconName::PenLine))
-                .tooltip("Markup")
+                .tooltip(t("bar.markup"))
                 .selected(marking)
                 .on_click(move |_, window, cx| {
                     keys.focus(window, cx);
@@ -105,12 +106,12 @@ impl EditBar {
                 }),
         );
 
-        let save = Button::new("edit-save").tooltip("Save");
+        let save = Button::new("edit-save").tooltip(t("common.save"));
         // no room for a caret beside the icon
         let save = if narrow {
             save.icon(Icon::new(IconName::Save))
         } else {
-            save.icon(Icon::new(IconName::Save)).label("Save").dropdown_caret(true)
+            save.icon(Icon::new(IconName::Save)).label(t("common.save")).dropdown_caret(true)
         };
         let right = div()
             .occlude()
@@ -119,7 +120,7 @@ impl EditBar {
             .gap_1()
             .pr_2()
             .child(menu_button(
-                Button::new("edit-more").ghost().icon(Icon::new(IconName::Ellipsis)).tooltip("More"),
+                Button::new("edit-more").ghost().icon(Icon::new(IconName::Ellipsis)).tooltip(t("common.more")),
                 self.more,
                 self.focus.clone(),
             ))

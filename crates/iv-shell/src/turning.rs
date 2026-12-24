@@ -1,6 +1,7 @@
 //! Rotate and flip, from the toolbar, the hotkeys and the crop panel. Each is one step of the
 //! edit, so outside edit mode it opens it; the file on disk is not touched.
 
+use iv_i18n::tf;
 use std::sync::Arc;
 
 use gpui_kit::Context;
@@ -29,7 +30,7 @@ impl ViewerShell {
                 }
             }
             Err(e) => {
-                self.state.set_notice(format!("Cannot rotate: {e}"));
+                self.state.set_notice(tf("status.cannot_rotate", &[("error", &e)]));
                 cx.notify();
             }
         }

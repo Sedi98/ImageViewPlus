@@ -32,7 +32,8 @@ developer, so both systems warn on the first start.
   orientation, margins and a preview.
 - **Files:** copy the picture, show it in the file manager, delete to the recycle bin or trash, open
   it with a configured external program.
-- **Appearance:** follows the system's light or dark theme.
+- **Appearance:** follows the system's light or dark theme, or stays with the one chosen in the
+  settings.
 
 ## Platforms
 
@@ -115,6 +116,13 @@ Settings are kept in `config.json`:
 **Portable mode:** put an empty file named `.ivportable` beside the program, and the settings are
 kept in that folder.
 
+**Language:** the program speaks the system's language: Arabic, Azerbaijani, Chinese (Simplified
+and Traditional), Dutch, English, French, German, Hindi, Indonesian, Italian, Japanese, Korean,
+Polish, Portuguese, Russian, Spanish, Thai, Turkish, Ukrainian or Vietnamese. To change a text or add
+a language without rebuilding, put a `<code>.json` file (as in [`locales/`](locales/)) in a
+`locales` folder beside `config.json`; it may hold only the texts that change. The environment
+variable `IMAGEVIEWPLUS_LANG=de` forces a language.
+
 **External tools** are listed in `config.json`; `{file}` stands for the current file:
 
 ```json
@@ -134,6 +142,8 @@ kept in that folder.
 - Pictures are saved with 8 bits per channel, edited HDR pictures included.
 - WebP is written lossless only.
 - Text inside SVG files (`<text>`) is not drawn.
+- Arabic is shown with the left-to-right layout, and the standard menus of text fields are not
+  translated into every language.
 - An animation or a picture with more than 8 bits per channel is not overwritten in place.
 - macOS: pictures opened from Finder are not received; open them from the program or pass the path
   on the command line.

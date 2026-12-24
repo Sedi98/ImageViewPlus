@@ -1,20 +1,55 @@
-//! Light or dark, as the operating system says, and the viewer's own dark palette. This theme
-//! definition is the one place in the UI where raw colour values belong.
+//! Light or dark, as the user chose or else as the operating system says, and the viewer's own
+//! dark palette. This theme definition is the one place in the UI where raw colour values belong.
 
 use std::rc::Rc;
 
-use gpui_kit::component::{Theme, ThemeRegistry};
-use gpui_kit::{App, Window};
+use gpui_kit::component::{Theme, ThemeMode, ThemeRegistry};
+use gpui_kit::{App, BorrowAppContext as _, Global, Window};
+use iv_config::ThemeChoice;
 
-/// Take the system appearance for `window` now and whenever it changes. The component library
-/// starts out light, so every window has to ask.
+/// The user's choice and what the system last said, which counts while the choice is `System`.
+#[derive(Default)]
+struct Appearance {
+    choice: ThemeChoice,
+    system: Option<ThemeMode>,
+}
+
+impl Global for Appearance {}
+
+fn apply(cx: &mut App) {
+    let appearance = cx.default_global::<Appearance>();
+    let (choice, system) = (appearance.choice, appearance.system);
+    let mode = match choice {
+        ThemeChoice::Light => ThemeMode::Light,
+        ThemeChoice::Dark => ThemeMode::Dark,
+        ThemeChoice::System => system.unwrap_or_else(|| cx.window_appearance().into()),
+    };
+    Theme::change(mode, None, cx);
+}
+
+fn system_says(window: &mut Window, cx: &mut App) {
+    // the window's answer, not the application's, which Linux can get wrong
+    let mode = window.appearance().into();
+    cx.default_global::<Appearance>().system = Some(mode);
+    apply(cx);
+}
+
+/// Take `choice` in every window, now and until the next one.
+pub(crate) fn set_theme_choice(choice: ThemeChoice, cx: &mut App) {
+    // every preview of the settings comes through here: only a new choice redraws the windows
+    if cx.default_global::<Appearance>().choice != choice {
+        cx.update_global::<Appearance, _>(|appearance, _| appearance.choice = choice);
+        apply(cx);
+    }
+}
+
+/// Take the system appearance for `window` now and whenever it changes, unless the user chose a
+/// theme. The component library starts out light, so every window has to ask.
 pub fn follow_system_theme(window: &mut Window, cx: &mut App) {
     install_palette(cx);
     Theme::global_mut(cx).sheet.margin_top = crate::toolbar::HEIGHT;
-    Theme::sync_system_appearance(Some(window), cx);
-    window
-        .observe_window_appearance(|window, cx| Theme::sync_system_appearance(Some(window), cx))
-        .detach();
+    system_says(window, cx);
+    window.observe_window_appearance(system_says).detach();
 }
 
 /// The library's dark theme with a flat grey surface and a light blue accent. The light theme

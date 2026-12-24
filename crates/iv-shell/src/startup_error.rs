@@ -1,6 +1,7 @@
 //! The window shown instead of the viewer when it cannot start: a release build has no console,
 //! so a failure printed there would be silent.
 
+use iv_i18n::t;
 use gpui_kit::component::{
     ActiveTheme, TitleBar,
     button::{Button, ButtonVariants as _},
@@ -42,7 +43,7 @@ impl Render for StartupError {
             .size_full()
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
-            .child(TitleBar::new().child("ImageViewPlus - cannot start"))
+            .child(TitleBar::new().child(t("window.cannot_start")))
             .child(
                 // a long path must stay readable, and the button reachable
                 div()
@@ -58,7 +59,7 @@ impl Render for StartupError {
                 div().flex().justify_end().p_4().child(
                     Button::new("startup-error-close")
                         .primary()
-                        .label("Close")
+                        .label(t("common.close"))
                         .on_click(|_, _, cx| cx.quit()),
                 ),
             )

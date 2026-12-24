@@ -1,0 +1,12 @@
+[package]
+name = "iv-i18n"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde_json = "1"
+sys-locale = "0.3"
+
+[lints]
+workspace = true

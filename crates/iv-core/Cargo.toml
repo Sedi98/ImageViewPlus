@@ -8,4 +8,5 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+iv-i18n = { path = "../iv-i18n" }
 iv-hdr = { path = "../iv-hdr" }

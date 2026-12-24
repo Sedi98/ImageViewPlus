@@ -78,7 +78,7 @@ pub fn crop(buffer: &PixelBuffer, rect: Rect) -> Result<PixelBuffer> {
     let (x, w) = span(rect.x, rect.w, buffer.width());
     let (y, h) = span(rect.y, rect.h, buffer.height());
     if w == 0 || h == 0 {
-        return Err(Error::Other("the selection is empty".into()));
+        return Err(Error::Other(iv_i18n::t("tool.empty_selection").into()));
     }
     let bpp = buffer.format().bytes_per_pixel();
     let stride = buffer.width() as usize * bpp;

@@ -36,7 +36,7 @@ pub fn repair(buffer: &PixelBuffer, points: &[(f32, f32)], radius: f32) -> Resul
             picture.hole[i] = area.covered[i];
         }
     }
-    let filled = fill::fill(picture).ok_or_else(|| Error::Other("there is not enough picture around to fill from".into()))?;
+    let filled = fill::fill(picture).ok_or_else(|| Error::Other(iv_i18n::t("tool.not_enough_around").into()))?;
 
     let mut data = buffer.data().to_vec();
     for y in 0..area.height {

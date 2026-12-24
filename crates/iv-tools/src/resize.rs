@@ -17,13 +17,13 @@ pub enum Resample {
 pub fn resize(buffer: &PixelBuffer, width: u32, height: u32, filter: Resample) -> Result<PixelBuffer> {
     use image::{ImageBuffer, Rgba, imageops, imageops::FilterType};
     if buffer.format() != PixelFormat::Rgba8 {
-        return Err(Error::Other("only 8-bit images can be resized".into()));
+        return Err(Error::Other(iv_i18n::t("tool.resize_8bit").into()));
     }
     if width == 0 || height == 0 {
-        return Err(Error::Other("the new size must be at least 1x1".into()));
+        return Err(Error::Other(iv_i18n::t("tool.resize_too_small").into()));
     }
     if !fits(width, height, PixelFormat::Rgba8) {
-        return Err(Error::Other(format!("{width}x{height} is too large to resize to")));
+        return Err(Error::Other(iv_i18n::tf("tool.resize_too_large", &[("width", &width), ("height", &height)])));
     }
     let mut premul = Vec::with_capacity(buffer.data().len());
     for p in buffer.data().as_chunks::<4>().0 {

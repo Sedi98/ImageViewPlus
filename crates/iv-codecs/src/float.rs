@@ -1,6 +1,7 @@
 //! Codecs whose output is linear float: Radiance `.hdr`, OpenEXR, and PNG tagged HLG (cICP). PQ pictures
 //! are refused: see `iv-hdr`.
 
+use iv_i18n::tf;
 use crate::ensure_fits;
 use half::f16;
 use exr::meta::MetaData;
@@ -18,7 +19,7 @@ use std::path::Path;
 const WHITE_NITS: f32 = 203.0;
 
 fn cannot(e: impl std::fmt::Display) -> Error {
-    Error::Other(format!("cannot decode image: {e}"))
+    Error::Other(tf("codec.cannot_decode", &[("error", &e)]))
 }
 
 /// Half floats hold every value a display path needs and let a 16384x8192 panorama fit under the

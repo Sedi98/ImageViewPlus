@@ -1,6 +1,8 @@
 # Drives the app by posting messages to its own window: the user's mouse and keyboard stay free.
 # Usage: ui.ps1 "start C:\full\path.png" "click 40 57" "shot name" ... ; coordinates are client pixels.
 $Repo = Split-Path $PSScriptRoot
+# window titles are matched below, so the app speaks English unless a language is asked for
+if (-not $env:IMAGEVIEWPLUS_LANG) { $env:IMAGEVIEWPLUS_LANG = 'en' }
 $U = "$Repo\target\ui"
 New-Item -ItemType Directory -Force "$U\shots", "$U\appdata\ImageViewPlus" | Out-Null
 Add-Type -AssemblyName System.Drawing
