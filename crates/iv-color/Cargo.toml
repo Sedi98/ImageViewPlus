@@ -6,7 +6,7 @@ license.workspace = true
 
 [dependencies]
 iv-core = { path = "../iv-core" }
-moxcms = "0.8"
+moxcms = "0.9"
 
 [lints]
 workspace = true

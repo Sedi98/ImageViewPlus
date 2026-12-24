@@ -49,14 +49,13 @@ jobs:
       matrix:
         include:
           - { os: macos-15-intel, arch: x64 }
-          - { os: macos-15, arch: arm64 }
+          - { os: macos-latest, arch: arm64 }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
         with: { workspaces: ". -> target/package" }
-      - run: brew install librsvg
       - run: python3 tools/package.py
       - uses: actions/upload-artifact@v7
         with: { name: "macos-${{ matrix.arch }}", path: dist/*, if-no-files-found: error }

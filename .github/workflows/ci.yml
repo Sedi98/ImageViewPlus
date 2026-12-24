@@ -26,7 +26,7 @@ jobs:
         include:
           - { system: linux, os: ubuntu-24.04 }
           - { system: windows, os: windows-2025 }
-          - { system: macos, os: macos-15 }
+          - { system: macos, os: macos-latest }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

@@ -4,7 +4,7 @@
 
 No format named means every format of the system:
 Windows: setup (needs makensis on PATH or in MAKENSIS), portable
-macOS:   zip, dmg, pkg (need rsvg-convert)
+macOS:   zip, dmg, pkg
 Linux:   tar, deb (dpkg-dev), rpm (rpm), appimage (appimagetool on PATH or in APPIMAGETOOL;
          GITHUB_REPOSITORY adds the update information), flatpak (flatpak-builder and the
          flathub remote), snap (snapcraft, builds on Ubuntu 22.04 only, asks for sudo)
@@ -129,8 +129,8 @@ def app_bundle(program, work):
     icons.mkdir()
     for size in [16, 32, 128, 256, 512]:
         for scale, suffix in [(1, ""), (2, "@2x")]:
-            run(tool("rsvg-convert"), "-w", size * scale, "-h", size * scale,
-                "-o", icons / f"icon_{size}x{size}{suffix}.png", ASSETS / "icon.svg")
+            run("sips", "-z", size * scale, size * scale, ASSETS / "icon-1024.png",
+                "--out", icons / f"icon_{size}x{size}{suffix}.png", stdout=subprocess.DEVNULL)
     run("iconutil", "-c", "icns", "-o", contents / "Resources/ImageViewPlus.icns", icons)
     run("codesign", "--force", "--deep", "--sign", "-", app)
     return app

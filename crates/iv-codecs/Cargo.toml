@@ -8,7 +8,7 @@ license.workspace = true
 workspace = true
 
 [dev-dependencies]
-moxcms = "0.8"
+moxcms = "0.9"
 
 [dependencies]
 iv-core = { path = "../iv-core" }
@@ -17,5 +17,5 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 png = "0.18"
 exr = "1.74"
 half = "2"
-resvg = "0.49"
+resvg = "0.51"
 jxl-oxide = { version = "0.12", features = ["moxcms"] }

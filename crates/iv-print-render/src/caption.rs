@@ -2,7 +2,7 @@
 //! takes over for a character the first one lacks) and hands it back as outlines. The text is
 //! measured in points, so the preview and the output cut a long name at the same character.
 
-use std::sync::{Arc, LazyLock};
+use std::sync::LazyLock;
 
 use iv_core::{Error, Result};
 use resvg::{tiny_skia, usvg};
@@ -13,11 +13,13 @@ const FONT_PT: f32 = 7.5;
 const PADDING_PT: f32 = 4.0;
 
 /// Loaded when the first caption is drawn: reading the system's fonts takes a while.
-static FONTS: LazyLock<Arc<usvg::fontdb::Database>> = LazyLock::new(|| {
-    let mut fonts = usvg::fontdb::Database::new();
-    fonts.load_system_fonts();
-    name_a_sans_serif(&mut fonts);
-    Arc::new(fonts)
+static FONTS: LazyLock<usvg::FontdbResolver> = LazyLock::new(|| {
+    usvg::FontdbResolver::new(|| {
+        let mut fonts = usvg::fontdb::Database::new();
+        fonts.load_system_fonts();
+        name_a_sans_serif(&mut fonts);
+        fonts
+    })
 });
 
 /// Where fontconfig is read, `sans-serif` ends up as the last alias it lists, installed or not,
@@ -52,15 +54,15 @@ fn line(text: &str, width: f32, height: f32, x: f32, anchor: &str) -> Result<usv
     let svg = format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}"><text xml:space="preserve" x="{x}" y="{baseline}" text-anchor="{anchor}" font-family="'Segoe UI', Arial, sans-serif" font-size="{FONT_PT}" fill="#404040">{escaped}</text></svg>"##
     );
-    let options = usvg::Options { fontdb: FONTS.clone(), ..Default::default() };
-    usvg::Tree::from_str(&svg, &options).map_err(|e| Error::Other(format!("cannot draw the caption: {e}")))
+    let resolvers = usvg::Resolvers { font: &*FONTS, ..Default::default() };
+    usvg::Tree::from_str(&svg, &usvg::Options::default(), &resolvers).map_err(|e| Error::Other(format!("cannot draw the caption: {e}")))
 }
 
 /// Width of `text` in points; 0 when no font can draw it.
 fn measure(text: &str, height: f32) -> Result<f32> {
     // the canvas size does not clip the measured box
     let tree = line(text, 1.0, height, 0.0, "start")?;
-    Ok(if tree.root().has_children() { tree.root().abs_bounding_box().width() } else { 0.0 })
+    Ok(tree.root().abs_bounding_box().map_or(0.0, |measured| measured.width()))
 }
 
 /// `text`, or its longest start of whole characters that fits `max` points with an ellipsis.
