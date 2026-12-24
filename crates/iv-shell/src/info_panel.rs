@@ -1,5 +1,6 @@
 //! Side panel with what is known about the image on screen.
 
+use iv_i18n::t;
 use gpui_kit::component::ActiveTheme as _;
 use gpui_kit::{
     App, InteractiveElement as _, IntoElement, ParentElement as _, StatefulInteractiveElement as _,
@@ -24,11 +25,11 @@ impl InfoPanel {
             None => (None, None),
         };
         [
-            ("Name", self.name),
-            ("Folder", self.folder),
-            ("Format", format),
-            ("Dimensions", self.dimensions.map(|(w, h)| format!("{w} x {h}"))),
-            ("File size", size),
+            (t("info.name"), self.name),
+            (t("info.folder"), self.folder),
+            (t("info.format"), format),
+            (t("info.dimensions"), self.dimensions.map(|(w, h)| format!("{w} x {h}"))),
+            (t("info.file_size"), size),
         ]
         .into_iter()
         .filter_map(|(label, value)| Some((label, value?)))
@@ -49,9 +50,9 @@ impl InfoPanel {
             .p_3()
             .border_l_1()
             .border_color(theme.border)
-            .child("Image info");
+            .child(t("info.title"));
         if rows.is_empty() {
-            panel = panel.child(div().text_color(theme.muted_foreground).child("No image"));
+            panel = panel.child(div().text_color(theme.muted_foreground).child(t("common.no_image")));
         }
         for (label, value) in rows {
             panel = panel.child(

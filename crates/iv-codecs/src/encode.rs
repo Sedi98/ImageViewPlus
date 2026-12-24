@@ -5,6 +5,7 @@
 //! The decoder has applied the EXIF orientation, so the pixels here are upright and the tag of
 //! the carried EXIF block is reset: other programs must not turn them a second time.
 
+use iv_i18n::{t, tf};
 use std::io::Cursor;
 
 use image::codecs::bmp::BmpEncoder;
@@ -61,20 +62,20 @@ pub fn overwrite_format(source: &[u8]) -> Result<SaveFormat, String> {
     let format = SaveFormat::from_content(source)
         .ok_or_else(|| "this format cannot be written".to_owned())?;
     if is_animated(format, source)? {
-        return Err("it is animated, and only one frame would be kept".to_owned());
+        return Err(t("codec.animated").to_owned());
     }
     if format == SaveFormat::Jpeg && has_gain_map(source) {
-        return Err("it has an HDR gain map, which would be lost".to_owned());
+        return Err(t("codec.gain_map").to_owned());
     }
     let mut decoder = decoder(source)?;
     let color = decoder.color_type();
     if color.bytes_per_pixel() / color.channel_count() > 1 {
-        return Err("it has more than 8 bits per channel, and they would be lost".to_owned());
+        return Err(t("codec.deep").to_owned());
     }
     // pixels converted to sRGB are written as sRGB; unconverted ones would change colour
     let icc = decoder.icc_profile().map_err(|e| e.to_string())?;
     if icc.is_some_and(|icc| !converts_to_srgb(&icc)) {
-        return Err("its colour profile could not be applied, so the colours would change".to_owned());
+        return Err(t("codec.profile").to_owned());
     }
     Ok(format)
 }
@@ -92,7 +93,7 @@ fn has_gain_map(source: &[u8]) -> bool {
 /// read for JPEG only.
 pub fn encode(buffer: &PixelBuffer, format: SaveFormat, quality: u8, source: Option<&[u8]>) -> Result<Vec<u8>, String> {
     if buffer.format() != PixelFormat::Rgba8 {
-        return Err("only 8-bit images can be saved".to_owned());
+        return Err(t("codec.only_8bit").to_owned());
     }
     let rgba = RgbaImage::from_raw(buffer.width(), buffer.height(), buffer.data().to_vec())
         .ok_or_else(|| "the image buffer is damaged".to_owned())?;
@@ -102,7 +103,7 @@ pub fn encode(buffer: &PixelBuffer, format: SaveFormat, quality: u8, source: Opt
         meta = meta.map(|m| exif::compact(&m).unwrap_or(m));
     }
     if format == SaveFormat::Jpeg && meta.as_ref().is_some_and(|m| m.len() > JPEG_EXIF_LIMIT) {
-        return Err("the photo's metadata is too large for JPEG; save as PNG or WebP".to_owned());
+        return Err(t("codec.metadata_large").to_owned());
     }
     // what the formats themselves cannot hold, said plainly instead of the encoder's words
     let side = buffer.width().max(buffer.height());
@@ -112,7 +113,7 @@ pub fn encode(buffer: &PixelBuffer, format: SaveFormat, quality: u8, source: Opt
         SaveFormat::Png | SaveFormat::Bmp => None,
     };
     if let Some((name, limit)) = limit.filter(|&(_, limit)| side > limit) {
-        return Err(format!("{name} holds at most {limit} pixels a side; save as PNG"));
+        return Err(tf("codec.side_limit", &[("name", &name), ("limit", &limit)]));
     }
     let mut image = DynamicImage::ImageRgba8(rgba);
     let opaque = buffer.data().as_chunks::<4>().0.iter().all(|p| p[3] == 255);
@@ -139,7 +140,7 @@ fn write(image: &DynamicImage, mut encoder: impl ImageEncoder, meta: Option<Vec<
     if let Some(meta) = meta {
         encoder
             .set_exif_metadata(meta)
-            .map_err(|e| format!("cannot keep the photo's metadata: {e}"))?;
+            .map_err(|e| tf("codec.keep_metadata", &[("error", &e)]))?;
     }
     image.write_with_encoder(encoder).map_err(|e| e.to_string())
 }
@@ -154,7 +155,7 @@ fn on_white(rgba: &RgbaImage) -> image::RgbImage {
 }
 
 fn decoder(source: &[u8]) -> Result<impl ImageDecoder + '_, String> {
-    let fail = |e: image::ImageError| format!("cannot read the file: {e}");
+    let fail = |e: image::ImageError| tf("codec.cannot_read", &[("error", &e)]);
     let mut reader = ImageReader::new(Cursor::new(source))
         .with_guessed_format()
         .map_err(|e| e.to_string())?;
@@ -164,7 +165,7 @@ fn decoder(source: &[u8]) -> Result<impl ImageDecoder + '_, String> {
 
 /// Asked of the file itself: a long animation is opened as a still picture.
 fn is_animated(format: SaveFormat, source: &[u8]) -> Result<bool, String> {
-    let fail = |e: String| format!("cannot read the file: {e}");
+    let fail = |e: String| tf("codec.cannot_read", &[("error", &e)]);
     match format {
         SaveFormat::Png => apng::open(source).map(|a| a.is_some()).map_err(|e| fail(e.to_string())),
         SaveFormat::WebP => WebPDecoder::new(Cursor::new(source))

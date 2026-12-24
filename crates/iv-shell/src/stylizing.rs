@@ -2,6 +2,7 @@
 //! choice is one step of the edit, measured on the same base as the other choices: filters replace
 //! one another instead of piling up.
 
+use iv_i18n::t;
 use std::sync::{Arc, Weak};
 
 use gpui_kit::{AppContext as _, AsyncApp, Context, RenderImage, WeakEntity, Window};
@@ -65,7 +66,7 @@ impl ViewerShell {
         let Some(current) = self.current.clone() else { return };
         let base = self.stylizing.tool.base_for(&current);
         self.stylizing.tool.show(filter, (base.width(), base.height()));
-        self.apply_preview(|this| &mut this.stylizing.tool, stylize, "Cannot apply the filter", cx);
+        self.apply_preview(|this| &mut this.stylizing.tool, stylize, t("status.cannot_filter"), cx);
         cx.notify();
     }
 

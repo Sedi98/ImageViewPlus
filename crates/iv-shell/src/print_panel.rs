@@ -1,5 +1,6 @@
 //! The print sheet: where to print, how to lay the picture out, and a preview of the first sheet.
 
+use iv_i18n::{t, tf};
 use std::sync::Arc;
 
 use gpui_kit::component::{
@@ -23,7 +24,7 @@ use crate::ViewerShell;
 use crate::printing::render_preview;
 
 /// The first line of the printer list: no printer, a file instead.
-const SAVE_AS_PDF: &str = "Save as PDF";
+const SAVE_AS_PDF: &str = "print.save_as_pdf";
 
 /// A drop-down of fixed choices.
 type Choices = Entity<SelectState<Vec<SharedString>>>;
@@ -76,7 +77,7 @@ impl PrintPanel {
         cx: &mut Context<Self>,
     ) -> Self {
         let copies = cx.new(|cx| InputState::new(window, cx).default_value(settings.copies.to_string()));
-        let sheets = cx.new(|cx| InputState::new(window, cx).placeholder("All, or 1-3, 5").default_value(settings.sheets.clone()));
+        let sheets = cx.new(|cx| InputState::new(window, cx).placeholder(t("print.sheets_hint")).default_value(settings.sheets.clone()));
         let mut subscriptions = vec![
             cx.subscribe_in(&copies, window, |this, state, event, window, cx| {
                 if matches!(event, InputEvent::Change)
@@ -183,7 +184,7 @@ impl PrintPanel {
                     for pixel in bgra.as_chunks_mut::<4>().0 {
                         pixel.swap(0, 2);
                     }
-                    let buffer = RgbaImage::from_raw(size.0, size.1, bgra).ok_or("the preview has the wrong size")?;
+                    let buffer = RgbaImage::from_raw(size.0, size.1, bgra).ok_or_else(|| t("print.bad_preview"))?;
                     Ok::<_, String>((Arc::new(RenderImage::new([ImageFrame::new(buffer)])), size))
                 })
                 .await;
@@ -234,7 +235,7 @@ impl PrintPanel {
                 )
             }
             Preview::Failed(e) => div().text_color(cx.theme().danger).child(e.clone()),
-            Preview::None => div().text_color(cx.theme().muted_foreground).child("Preparing the preview..."),
+            Preview::None => div().text_color(cx.theme().muted_foreground).child(t("print.preparing_preview")),
         }
     }
 }
@@ -242,7 +243,7 @@ impl PrintPanel {
 /// The lines of the printer list, the file first, and the line of `chosen`.
 fn printer_lines(names: &[String], chosen: Option<&String>) -> (Vec<SharedString>, IndexPath) {
     let row = chosen.and_then(|p| names.iter().position(|n| n == p)).map_or(0, |i| i + 1);
-    let lines = std::iter::once(SAVE_AS_PDF.into()).chain(names.iter().map(|n| n.clone().into())).collect();
+    let lines = std::iter::once(t(SAVE_AS_PDF).into()).chain(names.iter().map(|n| n.clone().into())).collect();
     (lines, IndexPath::new(row))
 }
 
@@ -256,7 +257,7 @@ fn choices<T: Copy + PartialEq + 'static>(
     window: &mut Window,
     cx: &mut Context<PrintPanel>,
 ) -> Choices {
-    let lines: Vec<SharedString> = all.iter().map(|&c| label(c).into()).collect();
+    let lines: Vec<SharedString> = all.iter().map(|&c| t(label(c)).into()).collect();
     let row = all.iter().position(|&c| c == chosen).map(IndexPath::new);
     let state = cx.new(|cx| SelectState::new(lines, row, window, cx));
     subscriptions.push(cx.subscribe_in(&state, window, move |this, state, _: &SelectEvent<Vec<SharedString>>, window, cx| {
@@ -271,12 +272,12 @@ impl Render for PrintPanel {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let s = self.settings.clone();
         let note = match &self.printers {
-            Printers::Looking => Some("Looking for printers...".to_owned()),
-            Printers::Unavailable(e) => Some(format!("Printers unavailable: {e}")),
-            Printers::Found(names) if names.is_empty() => Some("No printers found".to_owned()),
+            Printers::Looking => Some(t("print.looking").to_owned()),
+            Printers::Unavailable(e) => Some(tf("print.unavailable", &[("error", &e)])),
+            Printers::Found(names) if names.is_empty() => Some(t("print.none_found").to_owned()),
             Printers::Found(_) => None,
         };
-        let mut printer = div().flex().flex_col().gap_1().child(Select::new(&self.printer).id("print-printer").accessibility_label("Printer"));
+        let mut printer = div().flex().flex_col().gap_1().child(Select::new(&self.printer).id("print-printer").accessibility_label(t("print.printer")));
         if let Some(note) = note {
             printer = printer.child(div().text_color(cx.theme().muted_foreground).child(note));
         }
@@ -285,22 +286,22 @@ impl Render for PrintPanel {
             .flex()
             .flex_col()
             .gap_2()
-            .child(self.switch("print-fill", "Repeat the picture to fill the sheet", s.fill_sheet, |s, on| s.fill_sheet = on, cx))
-            .child(self.switch("print-grayscale", "Black and white", s.grayscale, |s, on| s.grayscale = on, cx))
-            .child(self.switch("print-turn", "Turn the picture to fit", s.auto_turn, |s, on| s.auto_turn = on, cx))
-            .child(self.switch("print-names", "Show file names", s.prints_names(), |s, on| s.file_names = on, cx).disabled(contact));
+            .child(self.switch("print-fill", t("print.fill_sheet"), s.fill_sheet, |s, on| s.fill_sheet = on, cx))
+            .child(self.switch("print-grayscale", t("print.grayscale"), s.grayscale, |s, on| s.grayscale = on, cx))
+            .child(self.switch("print-turn", t("print.auto_turn"), s.auto_turn, |s, on| s.auto_turn = on, cx))
+            .child(self.switch("print-names", t("print.file_names"), s.prints_names(), |s, on| s.file_names = on, cx).disabled(contact));
         let ready = !self.drawing && matches!(self.preview, Preview::Drawn(..));
-        let action = if s.printer.is_some() { "Print" } else { "Save as PDF..." };
+        let action = t(if s.printer.is_some() { "common.print" } else { "print.save_as_pdf_button" });
         div().child(
             Form::new()
-                .child(Field::new().label("Printer").child(printer))
-                .child(Field::new().label("Paper").child(Select::new(&self.paper).id("print-paper").accessibility_label("Paper")))
-                .child(Field::new().label("Layout").child(Select::new(&self.layout).id("print-layout").accessibility_label("Layout")))
-                .child(Field::new().label("Fit").child(Select::new(&self.fit).id("print-fit").accessibility_label("Fit")))
-                .child(Field::new().label("Orientation").child(Select::new(&self.orientation).id("print-orientation").accessibility_label("Orientation")))
-                .child(Field::new().label("Margins").child(Select::new(&self.margins).id("print-margins").accessibility_label("Margins")))
-                .child(Field::new().label("Copies").child(Input::new(&self.copies)))
-                .child(Field::new().label("Sheets").child(Input::new(&self.sheets)))
+                .child(Field::new().label(t("print.printer")).child(printer))
+                .child(Field::new().label(t("print.paper")).child(Select::new(&self.paper).id("print-paper").accessibility_label(t("print.paper"))))
+                .child(Field::new().label(t("print.layout")).child(Select::new(&self.layout).id("print-layout").accessibility_label(t("print.layout"))))
+                .child(Field::new().label(t("print.fit")).child(Select::new(&self.fit).id("print-fit").accessibility_label(t("print.fit"))))
+                .child(Field::new().label(t("print.orientation")).child(Select::new(&self.orientation).id("print-orientation").accessibility_label(t("print.orientation"))))
+                .child(Field::new().label(t("print.margins")).child(Select::new(&self.margins).id("print-margins").accessibility_label(t("print.margins"))))
+                .child(Field::new().label(t("print.copies")).child(Input::new(&self.copies)))
+                .child(Field::new().label(t("print.sheets")).child(Input::new(&self.sheets)))
                 .child(Field::new().label_indent(false).child(switches))
                 .child(Field::new().label_indent(false).child(self.preview(cx)))
                 .child(

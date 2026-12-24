@@ -1,6 +1,7 @@
 //! The resize sheet: two size inputs, unit, keep ratio, resample filter. The arithmetic is in
 //! `ResizeModel`; this view only shows it. "Resize" hands the result size to the shell.
 
+use iv_i18n::{t, tf};
 use gpui_kit::component::{
     ActiveTheme, Sizable as _, WindowExt as _,
     button::{Button, ButtonVariants as _},
@@ -17,12 +18,13 @@ use iv_tools::resize::Resample;
 use crate::ViewerShell;
 use crate::resizing::{ResizeModel, Unit, field_text};
 
-const FILTERS: &[(Resample, &str)] = &[
-    (Resample::Nearest, "Nearest"),
-    (Resample::Bilinear, "Bilinear"),
-    (Resample::CatmullRom, "Bicubic"),
-    (Resample::Gaussian, "Gaussian"),
-    (Resample::Lanczos3, "Lanczos"),
+/// Id, key of the name shown.
+const FILTERS: &[(Resample, &str, &str)] = &[
+    (Resample::Nearest, "Nearest", "resize.nearest"),
+    (Resample::Bilinear, "Bilinear", "resize.bilinear"),
+    (Resample::CatmullRom, "Bicubic", "resize.bicubic"),
+    (Resample::Gaussian, "Gaussian", "resize.gaussian"),
+    (Resample::Lanczos3, "Lanczos", "Lanczos"),
 ];
 
 pub struct ResizePanel {
@@ -99,10 +101,10 @@ impl Render for ResizePanel {
             if self.model.unit == unit { b.primary() } else { b }
         };
         let mut filters = div().flex().flex_wrap().gap_1();
-        for (f, name) in FILTERS.iter().copied() {
+        for (f, name, key) in FILTERS.iter().copied() {
             let b = Button::new(SharedString::from(format!("resample-{name}")))
                 .small()
-                .label(name)
+                .label(t(key))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.model.filter = f;
                     cx.notify();
@@ -114,29 +116,29 @@ impl Render for ResizePanel {
         div().child(
             Form::new()
                 .child(
-                    Field::new().label("Unit").child(
-                        div().flex().gap_1().child(unit_button("unit-px", "Pixels", Unit::Pixels, cx)).child(unit_button("unit-pct", "Percent", Unit::Percent, cx)),
+                    Field::new().label(t("resize.unit")).child(
+                        div().flex().gap_1().child(unit_button("unit-px", t("resize.pixels"), Unit::Pixels, cx)).child(unit_button("unit-pct", t("resize.percent"), Unit::Percent, cx)),
                     ),
                 )
-                .child(Field::new().label(format!("Width ({unit})")).child(Input::new(&self.width)))
-                .child(Field::new().label(format!("Height ({unit})")).child(Input::new(&self.height)))
+                .child(Field::new().label(tf("resize.width", &[("unit", &unit)])).child(Input::new(&self.width)))
+                .child(Field::new().label(tf("resize.height", &[("unit", &unit)])).child(Input::new(&self.height)))
                 .child(
                     Field::new().label_indent(false).child(
-                        Switch::new("keep-ratio").label("Keep aspect ratio").checked(self.model.keep_ratio).on_change(cx.listener(|this, on: &bool, _, cx| {
+                        Switch::new("keep-ratio").label(t("resize.keep_ratio")).checked(self.model.keep_ratio).on_change(cx.listener(|this, on: &bool, _, cx| {
                             this.model.keep_ratio = *on;
                             cx.notify();
                         })),
                     ),
                 )
-                .child(Field::new().label("Resample").child(filters))
+                .child(Field::new().label(t("resize.resample")).child(filters))
                 .child(
                     Field::new().label_indent(false).child(
-                        div().text_color(cx.theme().muted_foreground).child(format!("Result: {ow} x {oh} px")),
+                        div().text_color(cx.theme().muted_foreground).child(tf("resize.result", &[("width", &ow), ("height", &oh)])),
                     ),
                 )
                 .child(
                     Field::new().label_indent(false).child(
-                        Button::new("resize-apply").primary().label("Resize").on_click(cx.listener(|this, _, window, cx| this.apply(window, cx))),
+                        Button::new("resize-apply").primary().label(t("resize.apply")).on_click(cx.listener(|this, _, window, cx| this.apply(window, cx))),
                     ),
                 ),
         )

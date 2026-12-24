@@ -1,5 +1,6 @@
 //! The controls of Markup: pen or eraser, the inks and the size.
 
+use iv_i18n::t;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::slider::Slider;
@@ -29,7 +30,8 @@ impl ViewerShell {
         };
 
         let mut inks = div().id("inks").test_support().flex().flex_wrap().gap_1();
-        for (index, (name, _)) in INKS.into_iter().enumerate() {
+        for index in 0..INKS.len() {
+            let name = t(INK_KEYS[index]);
             let chosen = tool == MarkTool::Pen && index == self.marking.ink;
             inks = inks.child(
                 Button::new(INK_IDS[index])
@@ -57,10 +59,10 @@ impl ViewerShell {
                 div()
                     .flex()
                     .gap_1()
-                    .child(choice("mark-pen", IconName::PenLine, "Pen", MarkTool::Pen))
-                    .child(choice("mark-eraser", IconName::Eraser, "Eraser", MarkTool::Eraser)),
+                    .child(choice("mark-pen", IconName::PenLine, t("markup.pen"), MarkTool::Pen))
+                    .child(choice("mark-eraser", IconName::Eraser, t("markup.eraser"), MarkTool::Eraser)),
             )
-            .child("Color")
+            .child(t("common.color"))
             .child(inks)
             .child(
                 div()
@@ -69,12 +71,12 @@ impl ViewerShell {
                     .flex()
                     .flex_col()
                     .gap_1()
-                    .child(div().flex().justify_between().child("Size").child(format!("{size:.0}")))
+                    .child(div().flex().justify_between().child(t("common.size")).child(format!("{size:.0}")))
                     .child(
                         div().key_context(SLIDER_CONTEXT).child(
                             Slider::new(&self.marking.size)
                                 .text_color(theme.primary)
-                                .accessibility_label("Pen size")
+                                .accessibility_label(t("markup.pen_size"))
                                 .disabled(self.is_comparing()),
                         ),
                     ),
@@ -84,3 +86,16 @@ impl ViewerShell {
 
 const INK_IDS: [&str; INKS.len()] =
     ["ink-0", "ink-1", "ink-2", "ink-3", "ink-4", "ink-5", "ink-6", "ink-7", "ink-8", "ink-9"];
+/// Names of [`INKS`], in their order.
+const INK_KEYS: [&str; INKS.len()] = [
+    "ink.black",
+    "ink.white",
+    "ink.gray",
+    "ink.red",
+    "ink.orange",
+    "ink.yellow",
+    "ink.green",
+    "ink.blue",
+    "ink.purple",
+    "ink.pink",
+];

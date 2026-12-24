@@ -10,14 +10,14 @@ pub enum MenuEntry {
 }
 
 fn action(id: &'static str) -> MenuEntry {
-    let label = iv_keys::ACTIONS.iter().find(|a| a.id == id).map_or(id, |a| a.label);
-    MenuEntry::Action { id, label: label.to_owned() }
+    let label = iv_keys::ACTIONS.iter().find(|a| a.id == id).map_or(id, |a| a.text_key);
+    MenuEntry::Action { id, label: t(label).to_owned() }
 }
 
 /// The "..." menu.
 pub fn more() -> Vec<MenuEntry> {
-    let tools = [("colorPicker", "Color picker"), ("cropImage", "Crop image"), ("resizeImage", "Resize image")]
-        .map(|(id, label)| MenuEntry::Action { id, label: label.to_owned() })
+    let tools = ["colorPicker", "cropImage", "resizeImage"]
+        .map(action)
         .to_vec();
     let groups = [
         ["openFile", "saveImage", "copyImage", "showInExplorer", "rotateLeft"].map(action).to_vec(),
@@ -49,11 +49,12 @@ pub fn editing() -> Vec<MenuEntry> {
 /// The menu of the Save button in edit mode.
 pub fn saving() -> Vec<MenuEntry> {
     vec![
-        MenuEntry::Action { id: "overwriteImage", label: "Save".to_owned() },
-        MenuEntry::Action { id: "saveImage", label: "Save as\u{2026}".to_owned() },
+        MenuEntry::Action { id: "overwriteImage", label: t("common.save").to_owned() },
+        MenuEntry::Action { id: "saveImage", label: t("common.save_as").to_owned() },
     ]
 }
 
+use iv_i18n::t;
 #[cfg(test)]
 mod tests {
     use super::*;

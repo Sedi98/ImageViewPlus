@@ -1,6 +1,7 @@
 //! Markup on the shell's side: pen or eraser, the chosen ink and size, and each stroke as one step
 //! of the edit. The drawing itself is in [`iv_tools::markup`].
 
+use iv_i18n::tf;
 use std::sync::{Arc, Weak};
 
 use gpui_kit::component::slider::{SliderEvent, SliderState};
@@ -92,7 +93,7 @@ impl ViewerShell {
                 self.commit_edit(out, cx);
             }
             Ok(None) => {}
-            Err(e) => self.state.set_notice(format!("Cannot draw: {e}")),
+            Err(e) => self.state.set_notice(tf("status.cannot_draw", &[("error", &e)])),
         }
         cx.notify();
     }

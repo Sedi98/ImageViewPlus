@@ -41,7 +41,11 @@ Optional helpers:
   `iv-display-win`.
 - **One responsibility per module and crate.** Keep GPU and UI types out of the logic crates.
 - **Tests with the change.** A bug fix comes with a test that fails without it.
-- **UI:** text is in English; colors come from theme tokens only; check both the light and the dark
+- **Texts:** nothing the user reads is written in the code: add a key to `locales/en.json` and to
+  the other files there.
+- **Languages:** to add one, copy `locales/en.json` to `locales/<code>.json` (`sv`, `pt-BR`) and
+  translate the values; no code changes. Keep `{name}` placeholders as they are.
+- **UI:** colors come from theme tokens only; check both the light and the dark
   theme.
 - **Dependencies** must be under a permissive license (MIT, Apache-2.0, BSD, Zlib and the like). No
   GPL, LGPL or AGPL crates. `python tools/package.py` checks the declared licenses.

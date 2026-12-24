@@ -149,10 +149,10 @@ impl ShellState {
     pub fn parts(&self) -> Vec<StatusPart> {
         use StatusPart as P;
         if let Some(e) = &self.error {
-            return vec![P::Message(format!("Cannot open: {e}"))];
+            return vec![P::Message(tf("status.cannot_open", &[("error", e)]))];
         }
         if self.loading {
-            return vec![P::Message("Loading...".to_owned())];
+            return vec![P::Message(t("status.loading").to_owned())];
         }
         let mut parts = Vec::new();
         match self.size {
@@ -163,9 +163,9 @@ impl ShellState {
                 parts.extend(self.file.as_ref().map(|f| P::FileSize(f.size_text())));
                 parts.extend(self.position.map(|(i, n)| P::Position(format!("{i} / {n}"))));
             }
-            None => parts.push(P::Message("No image".to_owned())),
+            None => parts.push(P::Message(t("common.no_image").to_owned())),
         }
-        parts.extend(self.frame.map(|(i, n)| P::Frame(format!("frame {i}/{n}"))));
+        parts.extend(self.frame.map(|(i, n)| P::Frame(tf("status.frame", &[("index", &i), ("total", &n)]))));
         parts.extend(self.notice.clone().map(P::Message));
         parts
     }
@@ -188,6 +188,7 @@ impl ShellState {
     }
 }
 
+use iv_i18n::{t, tf};
 #[cfg(test)]
 mod tests {
     use super::*;

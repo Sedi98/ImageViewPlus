@@ -1,6 +1,7 @@
 //! The sliders of the Enhance tab and "Auto enhance": see `preview` for how they preview and
 //! commit.
 
+use iv_i18n::{t, tf};
 use std::sync::{Arc, Weak};
 
 use gpui_kit::component::slider::{SliderEvent, SliderState};
@@ -93,7 +94,7 @@ impl ViewerShell {
             .and_then(|shown| self.show_preview(Arc::new(shown)));
         match done {
             Ok(size) => self.enhancing.tool.show(values, size),
-            Err(e) => self.state.set_notice(format!("Cannot enhance: {e}")),
+            Err(e) => self.state.set_notice(tf("status.cannot_enhance", &[("error", &e)])),
         }
         cx.notify();
     }
@@ -122,7 +123,7 @@ impl ViewerShell {
         self.apply_preview(
             |this| &mut this.enhancing.tool,
             |base, values| enhance(base, &values, longer_side(base)),
-            "Cannot enhance",
+            t("status.cannot_enhance_short"),
             cx,
         );
     }
@@ -137,7 +138,7 @@ impl ViewerShell {
         let values = auto_adjustments(&base);
         if values == self.adjustments() {
             if values.is_identity() {
-                self.state.set_notice("Nothing to enhance automatically");
+                self.state.set_notice(t("status.nothing_to_enhance"));
                 cx.notify();
             }
             return;

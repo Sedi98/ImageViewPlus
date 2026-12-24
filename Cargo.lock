@@ -3915,6 +3915,7 @@ dependencies = [
  "embed-resource",
  "gpui-kit",
  "iv-config",
+ "iv-i18n",
  "iv-shell",
 ]
 
@@ -3927,6 +3928,7 @@ dependencies = [
  "image",
  "iv-color",
  "iv-core",
+ "iv-i18n",
  "jxl-oxide",
  "moxcms 0.9.3",
  "png",
@@ -3955,6 +3957,7 @@ name = "iv-core"
 version = "0.1.0"
 dependencies = [
  "iv-hdr",
+ "iv-i18n",
 ]
 
 [[package]]
@@ -3967,6 +3970,14 @@ dependencies = [
 [[package]]
 name = "iv-hdr"
 version = "0.1.0"
+
+[[package]]
+name = "iv-i18n"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "sys-locale",
+]
 
 [[package]]
 name = "iv-keys"
@@ -3992,6 +4003,7 @@ name = "iv-print-cups"
 version = "0.1.0"
 dependencies = [
  "iv-core",
+ "iv-i18n",
 ]
 
 [[package]]
@@ -4010,6 +4022,7 @@ name = "iv-print-win"
 version = "0.1.0"
 dependencies = [
  "iv-core",
+ "iv-i18n",
 ]
 
 [[package]]
@@ -4038,6 +4051,7 @@ dependencies = [
  "iv-core",
  "iv-display-win",
  "iv-hdr",
+ "iv-i18n",
  "iv-keys",
  "iv-pdf",
  "iv-print",
@@ -4075,6 +4089,7 @@ dependencies = [
  "half",
  "image",
  "iv-core",
+ "iv-i18n",
  "rayon",
 ]
 

@@ -1,5 +1,6 @@
 //! Saved files on disk: what to call them and how to write them without ever leaving half a file.
 //! GPU-free.
+use iv_i18n::t;
 use std::fs;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -17,7 +18,7 @@ pub fn save_file_name(name: &str, mark: &str, extension: &str, source: Option<&P
     let is_source = source.is_some_and(|source| {
         source.file_name().is_some_and(|own| same_file(Path::new(own), Path::new(&suggested)))
     });
-    if is_source { format!("{stem}{mark} (copy).{extension}") } else { suggested }
+    if is_source { format!("{stem}{mark} ({}).{extension}", t("save.mark_copy")) } else { suggested }
 }
 
 /// Whether two paths name the same file, as far as letter case goes (Windows ignores it).
@@ -33,7 +34,7 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let linked = fs::symlink_metadata(path).is_ok_and(|m| m.is_symlink());
     let path = if linked { fs::canonicalize(path).map_err(|e| e.to_string())? } else { path.to_path_buf() };
     if fs::metadata(&path).is_ok_and(|m| m.permissions().readonly()) {
-        return Err("the file is read-only".to_owned());
+        return Err(t("save.read_only").to_owned());
     }
     // no image extension, so the folder list never shows it
     let name = format!(".iv-save-{}-{}.tmp", std::process::id(), NUMBER.fetch_add(1, Ordering::Relaxed));

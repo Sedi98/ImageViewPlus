@@ -2,6 +2,7 @@
 //! question before unsaved changes are lost. The pixels on screen differ from the disk only while
 //! a session is open.
 
+use iv_i18n::{t, tf};
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -253,15 +254,15 @@ impl ViewerShell {
         }
         let shell = cx.entity().downgrade();
         let then = Rc::new(then);
-        let title = format!("Discard changes to \"{}\"?", self.state.file_name().unwrap_or("image"));
+        let title = tf("discard.title", &[("name", &self.state.file_name().unwrap_or(t("common.image")))]);
         window.open_alert_dialog(cx, move |dialog, _, _| {
             let (shell, then) = (shell.clone(), then.clone());
             dialog
                 .confirm()
                 .title(title.clone())
-                .description("The changes have not been saved.")
+                .description(t("discard.message"))
                 .button_props(
-                    DialogButtonProps::default().ok_text("Discard").ok_variant(ButtonVariant::Danger).cancel_text("Keep editing"),
+                    DialogButtonProps::default().ok_text(t("discard.ok")).ok_variant(ButtonVariant::Danger).cancel_text(t("discard.cancel")),
                 )
                 .on_ok(move |_, window, cx| {
                     shell

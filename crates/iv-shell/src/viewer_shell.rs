@@ -1,3 +1,4 @@
+use iv_i18n::{t, tf};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -34,6 +35,7 @@ use crate::{
     viewer_canvas,
 };
 use crate::printing::{build_pdf, pdf_file_name};
+use crate::appearance::set_theme_choice;
 use crate::bottom_bar::BottomBar;
 use crate::straightening::Straightening;
 use crate::edit_panel::EditTab;
@@ -610,6 +612,7 @@ impl ViewerShell {
             self.state.set_position(Some(folder.position()));
         }
         self.hotkeys = apply_hotkeys(&config.hotkeys, cx);
+        set_theme_choice(config.theme, cx);
         cx.notify();
     }
 
@@ -631,8 +634,8 @@ impl ViewerShell {
         let Some(store) = &mut self.store else { return false };
         let ok = store.save(&self.config);
         if !ok {
-            let why = store.last_error().unwrap_or("unknown error").to_owned();
-            self.state.set_error(format!("Cannot save settings: {why}"));
+            let why = store.last_error().unwrap_or(t("common.unknown_error")).to_owned();
+            self.state.set_error(tf("status.cannot_save_settings", &[("error", &why)]));
             cx.notify();
         }
         ok
@@ -651,7 +654,7 @@ impl ViewerShell {
         let shell = cx.entity().downgrade();
         let config = self.config.clone();
         let panel = cx.new(|cx| SettingsPanel::new(shell, config, window, cx));
-        window.open_sheet(cx, move |sheet, _, _| sheet.title("Settings").child(panel.clone()));
+        window.open_sheet(cx, move |sheet, _, _| sheet.title(t("action.openSettings")).child(panel.clone()));
     }
 
     /// Change the config through `f`, apply it and save it.
@@ -802,7 +805,7 @@ impl ViewerShell {
     fn copy_picked(&mut self, cx: &mut Context<Self>) {
         let Some(hex) = self.picking.hover().map(|h| h.codes.hex.clone()) else { return };
         cx.write_to_clipboard(ClipboardItem::new_string(hex.clone()));
-        self.state.set_notice(format!("Copied {hex}"));
+        self.state.set_notice(tf("status.copied", &[("text", &hex)]));
         cx.notify();
     }
 
@@ -824,8 +827,8 @@ impl ViewerShell {
             .external_tools
             .iter()
             .find(|t| t.id.eq_ignore_ascii_case(id))
-            .ok_or_else(|| format!("no external tool \"{id}\""))?;
-        let file = self.folder.as_ref().map(|f| f.current().to_string_lossy().into_owned()).ok_or("no file is open")?;
+            .ok_or_else(|| tf("status.no_external_tool_named", &[("id", &id)]))?;
+        let file = self.folder.as_ref().map(|f| f.current().to_string_lossy().into_owned()).ok_or_else(|| t("status.no_file_open"))?;
         Ok((tool.executable.clone(), iv_tools::external::arguments(&tool.arguments, &file)))
     }
 
@@ -834,10 +837,10 @@ impl ViewerShell {
         self.stop_slideshow(cx);
         let note = match self.external_command(id) {
             Ok((exe, args)) => match iv_tools::external::start(&exe, &args) {
-                Ok(()) => format!("Started {exe}"),
-                Err(e) => format!("Cannot start {exe}: {e}"),
+                Ok(()) => tf("status.started", &[("name", &exe)]),
+                Err(e) => tf("status.cannot_start", &[("name", &exe), ("error", &e)]),
             },
-            Err(e) => format!("Cannot run tool: {e}"),
+            Err(e) => tf("status.cannot_run_tool", &[("error", &e)]),
         };
         self.state.set_notice(note);
         cx.notify();
@@ -850,7 +853,7 @@ impl ViewerShell {
         self.pause();
         let shell = cx.entity().downgrade();
         let panel = cx.new(|cx| ResizePanel::new(shell, size, window, cx));
-        window.open_sheet(cx, move |sheet, _, _| sheet.title("Resize image").child(panel.clone()));
+        window.open_sheet(cx, move |sheet, _, _| sheet.title(t("action.resizeImage")).child(panel.clone()));
     }
 
     /// Resample the shown image to `w` x `h` on a worker thread and show the result. Like crop,
@@ -862,7 +865,7 @@ impl ViewerShell {
         let Some(buffer) = self.current.clone() else { return };
         let source = buffer.clone();
         let shown = self.displayed(&buffer);
-        self.state.set_notice("Resizing...");
+        self.state.set_notice(t("status.resizing"));
         cx.notify();
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
             let result = cx
@@ -878,7 +881,7 @@ impl ViewerShell {
                 }
                 Ok(_) => {}
                 Err(e) => {
-                    this.state.set_notice(format!("Cannot resize: {e}"));
+                    this.state.set_notice(tf("status.cannot_resize", &[("error", &e)]));
                     cx.notify();
                 }
             })
@@ -900,7 +903,7 @@ impl ViewerShell {
             return;
         }
         let shown = self.displayed(&image);
-        self.state.set_notice("Preparing the print...");
+        self.state.set_notice(t("status.preparing_print"));
         cx.notify();
         cx.spawn_in(window, async move |this: WeakEntity<Self>, cx: &mut AsyncWindowContext| {
             let source = image.clone();
@@ -914,7 +917,7 @@ impl ViewerShell {
                 this.state.clear_notice();
                 match flat {
                     Ok(flat) => this.show_print_sheet(flat, window, cx),
-                    Err(e) => this.state.set_notice(format!("Cannot print: {e}")),
+                    Err(e) => this.state.set_notice(tf("status.cannot_print", &[("error", &e)])),
                 }
                 cx.notify();
             })
@@ -928,7 +931,7 @@ impl ViewerShell {
         let settings = self.config.tools.get(PRINT_TOOL_ID).map(PrintSettings::from_json).unwrap_or_default();
         let name = self.state.file_name().unwrap_or_default().to_owned();
         let panel = cx.new(|cx| PrintPanel::new(shell, settings, image, name, window, cx));
-        window.open_sheet(cx, move |sheet, _, _| sheet.title("Print").child(panel.clone()));
+        window.open_sheet(cx, move |sheet, _, _| sheet.title(t("common.print")).child(panel.clone()));
     }
 
     /// Print the shown image with `settings`: remember them, then build the PDF on a worker thread
@@ -937,23 +940,23 @@ impl ViewerShell {
         let Some(image) = self.current.clone() else { return };
         let shown = self.displayed(&image);
         let caption = self.state.file_name().unwrap_or_default().to_owned();
-        let name = self.state.file_name().unwrap_or("image").to_owned();
+        let name = self.state.file_name().unwrap_or(t("common.image")).to_owned();
         self.update_config(|c| { c.tools.insert(PRINT_TOOL_ID.to_owned(), settings.to_json()); }, cx);
         let dir = self.folder.as_ref().and_then(|f| f.current().parent().map(Path::to_path_buf)).unwrap_or_else(std::env::temp_dir);
         let pdf_name = pdf_file_name(&name);
         let destination = settings.printer.is_none().then(|| cx.prompt_for_new_path(&dir, Some(&pdf_name)));
-        self.state.set_notice("Preparing the print...");
+        self.state.set_notice(t("status.preparing_print"));
         cx.notify();
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
             let target = match destination {
                 Some(rx) => match rx.await {
                     Ok(Ok(Some(path))) => Some(path),
                     Ok(Ok(None)) => {
-                        this.update(cx, |this, cx| { this.state.set_notice("Print cancelled"); cx.notify(); }).ok();
+                        this.update(cx, |this, cx| { this.state.set_notice(t("status.print_cancelled")); cx.notify(); }).ok();
                         return;
                     }
                     _ => {
-                        this.update(cx, |this, cx| { this.state.set_notice("Cannot ask where to save the PDF"); cx.notify(); }).ok();
+                        this.update(cx, |this, cx| { this.state.set_notice(t("status.cannot_ask_pdf")); cx.notify(); }).ok();
                         return;
                     }
                 },
@@ -964,22 +967,22 @@ impl ViewerShell {
                 .background_spawn(async move {
                     let pdf = build_pdf(&settings, &*shown.image(&image)?, &caption).map_err(|e| e.to_string())?;
                     match (target, printer) {
-                        (Some(path), _) => std::fs::write(&path, pdf).map(|()| format!("Saved {}", path.display())).map_err(|e| format!("Cannot save the PDF: {e}")),
+                        (Some(path), _) => std::fs::write(&path, pdf).map(|()| tf("status.saved", &[("path", &path.display())])).map_err(|e| tf("status.cannot_save_pdf", &[("error", &e)])),
                         (None, Some(printer)) => {
-                            let folder = crate::printing::print_folder().map_err(|e| format!("Cannot make the print folder: {e}"))?;
+                            let folder = crate::printing::print_folder().map_err(|e| tf("status.cannot_make_print_folder", &[("error", &e)]))?;
                             let file = folder.join(pdf_file_name(&name));
                             crate::printing::purge_old_pdfs(&folder, crate::printing::PRINT_FILE_TTL);
-                            std::fs::write(&file, pdf).map_err(|e| format!("Cannot write the print file: {e}"))?;
-                            crate::printing::SystemPrinter::default().print_pdf(&printer, &file).map(|()| format!("Sent to {printer}")).map_err(|e| e.to_string())
+                            std::fs::write(&file, pdf).map_err(|e| tf("status.cannot_write_print_file", &[("error", &e)]))?;
+                            crate::printing::SystemPrinter::default().print_pdf(&printer, &file).map(|()| tf("status.sent_to", &[("printer", &printer)])).map_err(|e| e.to_string())
                         }
-                        (None, None) => Err("no place to save the PDF".to_owned()),
+                        (None, None) => Err(t("status.no_pdf_place").to_owned()),
                     }
                 })
                 .await;
             this.update(cx, |this, cx| {
                 this.state.set_notice(match outcome {
                     Ok(done) => done,
-                    Err(e) => format!("Cannot print: {e}"),
+                    Err(e) => tf("status.cannot_print", &[("error", &e)]),
                 });
                 cx.notify();
             })
@@ -1056,13 +1059,13 @@ impl ViewerShell {
             editing: self.editing.is_some(),
             full_screen,
             tips: [
-                self.tip(if self.filmstrip_open { "Hide filmstrip" } else { "Show filmstrip" }, "filmstrip"),
-                self.tip(if self.is_slideshow() { "Stop slideshow" } else { "Slideshow" }, "slideshow"),
-                self.tip("Image info", "imageInfo"),
-                self.tip("Fit to window", "fitToWindow"),
-                self.tip("Zoom out", "zoomOut"),
-                self.tip("Zoom in", "zoomIn"),
-                self.tip(if full_screen { "Exit full screen" } else { "Full screen" }, "fullScreen"),
+                self.tip(t(if self.filmstrip_open { "bar.hide_filmstrip" } else { "bar.show_filmstrip" }), "filmstrip"),
+                self.tip(t(if self.is_slideshow() { "bar.stop_slideshow" } else { "bar.slideshow" }), "slideshow"),
+                self.tip(t("info.title"), "imageInfo"),
+                self.tip(t("action.fitToWindow"), "fitToWindow"),
+                self.tip(t("action.zoomOut"), "zoomOut"),
+                self.tip(t("action.zoomIn"), "zoomIn"),
+                self.tip(t(if full_screen { "bar.exit_full_screen" } else { "action.fullScreen" }), "fullScreen"),
             ],
         }
     }
@@ -1085,10 +1088,10 @@ impl ViewerShell {
             has_image: self.current.is_some(),
             has_file: self.current_file().is_some(),
             tips: [
-                self.tip("Edit", "cropImage"),
-                self.tip("Rotate right", "rotateRight"),
-                self.tip("Delete", "deleteImage"),
-                self.tip("Print", "printImage"),
+                self.tip(t("common.edit"), "cropImage"),
+                self.tip(t("action.rotateRight"), "rotateRight"),
+                self.tip(t("common.delete"), "deleteImage"),
+                self.tip(t("common.print"), "printImage"),
             ],
             more: crate::menu::more(),
         }
@@ -1102,9 +1105,9 @@ impl ViewerShell {
             file_name: self.state.file_name().map(|n| n.to_owned().into()),
             status,
             tips: [
-                "Back (Escape)".into(),
-                self.tip("Undo", "undo"),
-                self.tip("Redo", "redo"),
+                t("bar.back").into(),
+                self.tip(t("common.undo"), "undo"),
+                self.tip(t("common.redo"), "redo"),
             ],
             more: crate::menu::editing(),
             save: crate::menu::saving(),
@@ -1120,7 +1123,7 @@ impl ViewerShell {
         let theme = cx.theme();
         let rows: Vec<(&str, String)> = match self.picking.hover() {
             Some(h) => vec![
-                ("Position", format!("{}, {}", h.x, h.y)),
+                (t("picker.position"), format!("{}, {}", h.x, h.y)),
                 ("HEX", h.codes.hex.clone()),
                 ("RGB", h.codes.rgb.clone()),
                 ("HSL", h.codes.hsl.clone()),
@@ -1146,12 +1149,12 @@ impl ViewerShell {
             .p_3()
             .border_l_1()
             .border_color(theme.border)
-            .child("Color picker (click copies HEX)");
+            .child(t("picker.title"));
         if let Some(c) = swatch {
             panel = panel.child(div().h(px(40.)).w_full().rounded_sm().border_1().border_color(theme.border).bg(c));
         }
         if rows.is_empty() {
-            panel = panel.child(div().text_color(theme.muted_foreground).child("Move over the image"));
+            panel = panel.child(div().text_color(theme.muted_foreground).child(t("picker.hint")));
         }
         for (name, value) in rows {
             panel = panel.child(
@@ -1184,7 +1187,7 @@ impl ViewerShell {
             .items_center()
             .justify_center()
             .text_color(cx.theme().muted_foreground)
-            .child("Drop an image here or press Ctrl+O")
+            .child(t("status.empty_hint"))
     }
 }
 
@@ -1298,7 +1301,7 @@ impl Render for ViewerShell {
                 match first {
                     Some(id) => this.run_external_tool(&id, cx),
                     None => {
-                        this.state.set_notice("No external tool is configured (externalTools in config.json)");
+                        this.state.set_notice(t("status.no_external_tool"));
                         cx.notify();
                     }
                 }

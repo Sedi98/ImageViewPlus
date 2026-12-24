@@ -1,6 +1,7 @@
 // a GUI program: without this a release build opens a console window beside the viewer
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use iv_i18n::tf;
 use std::path::PathBuf;
 
 use gpui_kit::{AppContext as _, TaskExt as _};
@@ -20,15 +21,14 @@ fn load_config() -> Result<(Config, ConfigStore), String> {
         .unwrap_or_else(|| exe_dir.clone());
     match resolve_config_dir(&exe_dir, &default_dir) {
         Ok(dir) => {
+            iv_i18n::init(Some(&dir.join("locales")));
             let mut store = ConfigStore::new(dir.join("config.json"));
             Ok((store.load(), store))
         }
-        Err(e) => Err(format!(
-            "ImageViewPlus runs in portable mode, but it cannot write to its folder:\n{}\n\n{e}\n\n\
-             Move the program to a folder you can write to, or delete the {PORTABLE_MARKER} file there \
-             to keep the settings in your user profile.",
-            exe_dir.display()
-        )),
+        Err(e) => {
+            iv_i18n::init(Some(&default_dir.join("locales")));
+            Err(tf("startup.portable", &[("folder", &exe_dir.display()), ("error", &e), ("marker", &PORTABLE_MARKER)]))
+        }
     }
 }
 

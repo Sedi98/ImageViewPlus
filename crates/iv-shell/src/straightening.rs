@@ -1,5 +1,6 @@
 //! The Straighten slider: see `preview` for how it previews and commits.
 
+use iv_i18n::{t, tf};
 use std::sync::Arc;
 
 use gpui_kit::{Context, Window};
@@ -40,7 +41,7 @@ impl ViewerShell {
             .and_then(|shown| self.show_preview(Arc::new(shown)));
         match done {
             Ok(size) => self.straightening.show(degrees, size),
-            Err(e) => self.state.set_notice(format!("Cannot straighten: {e}")),
+            Err(e) => self.state.set_notice(tf("status.cannot_straighten", &[("error", &e)])),
         }
         cx.notify();
     }
@@ -50,7 +51,7 @@ impl ViewerShell {
         self.apply_preview(
             |this| &mut this.straightening,
             |base, degrees| straighten(base, degrees, straightened_size((base.width(), base.height()), degrees)),
-            "Cannot straighten",
+            t("status.cannot_straighten_short"),
             cx,
         );
     }

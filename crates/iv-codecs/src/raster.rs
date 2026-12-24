@@ -1,3 +1,4 @@
+use iv_i18n::{t, tf};
 use crate::{apng, colour, ensure_fits};
 use image::codecs::{gif::GifDecoder, webp::WebPDecoder};
 use image::metadata::{LoopCount, Orientation};
@@ -38,16 +39,16 @@ impl Decoder for RasterCodec {
         // Header-only size check so a huge image fails before allocating.
         let (w, h) = ImageReader::with_format(Cursor::new(bytes), format)
             .into_dimensions()
-            .map_err(|e| Error::Other(format!("cannot read image header: {e}")))?;
+            .map_err(|e| Error::Other(tf("codec.cannot_read_header", &[("error", &e)])))?;
         ensure_fits(w, h, PixelFormat::Rgba8)?;
         reader.no_limits();
         let mut decoder =
-            reader.into_decoder().map_err(|e| Error::Other(format!("cannot decode image: {e}")))?;
+            reader.into_decoder().map_err(|e| Error::Other(tf("codec.cannot_decode", &[("error", &e)])))?;
         let icc = decoder.icc_profile().ok().flatten();
         // cameras store the sensor's picture and say how to turn it; the rest of the program
         // (and saving, which resets the tag) only ever sees it upright
         let turn = decoder.orientation().unwrap_or(Orientation::NoTransforms);
-        let fail = |e: image::ImageError| Error::Other(format!("cannot decode image: {e}"));
+        let fail = |e: image::ImageError| Error::Other(tf("codec.cannot_decode", &[("error", &e)]));
         let mut image = if decoder.color_type() == ColorType::Rgb8 && turn == Orientation::NoTransforms {
             DynamicImage::ImageRgba8(decode_rgb_as_rgba(decoder).map_err(fail)?)
         } else {
@@ -111,7 +112,7 @@ fn orient_frames(animation: &mut Animation, turn: Orientation) -> Result<()> {
     for frame in &mut animation.frames {
         let b = &frame.buffer;
         let rgba = RgbaImage::from_raw(b.width(), b.height(), b.data().to_vec())
-            .ok_or_else(|| Error::Other("damaged animation frame".to_owned()))?;
+            .ok_or_else(|| Error::Other(t("codec.damaged_frame").to_owned()))?;
         let mut image = DynamicImage::ImageRgba8(rgba);
         image.apply_orientation(turn);
         let (w, h) = (image.width(), image.height());
@@ -152,7 +153,7 @@ fn decode_animation(
     icc: Option<&[u8]>,
     ceiling: u64,
 ) -> Result<Option<Animation>> {
-    let fail = |e: image::ImageError| Error::Other(format!("cannot decode animation: {e}"));
+    let fail = |e: image::ImageError| Error::Other(tf("codec.cannot_decode_animation", &[("error", &e)]));
     match format {
         ImageFormat::Gif => {
             // Many GIFs in the wild lack the final terminator byte; every frame is still whole.
@@ -182,7 +183,7 @@ fn decode_animation(
         }
         ImageFormat::Png => {
             let Some(apng) = apng::open(bytes)
-                .map_err(|e| Error::Other(format!("cannot decode animation: {e}")))?
+                .map_err(|e| Error::Other(tf("codec.cannot_decode_animation", &[("error", &e)])))?
             else {
                 return Ok(None);
             };
@@ -207,7 +208,7 @@ fn collect<E: std::fmt::Display>(
     let mut frames = Vec::new();
     let mut total = 0u64;
     for frame in source {
-        let frame = frame.map_err(|e| Error::Other(format!("cannot decode animation: {e}")))?;
+        let frame = frame.map_err(|e| Error::Other(tf("codec.cannot_decode_animation", &[("error", &e)])))?;
         total += frame.buffer().as_raw().len() as u64;
         if total > ceiling {
             return Ok(None);

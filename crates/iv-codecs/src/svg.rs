@@ -1,3 +1,4 @@
+use iv_i18n::{t, tf};
 use crate::ensure_fits;
 use iv_core::{Decoded, Decoder, Error, PixelBuffer, PixelFormat, Result};
 use resvg::{tiny_skia, usvg};
@@ -19,12 +20,12 @@ impl Decoder for SvgCodec {
             return Err(Error::NotThisFormat);
         }
         let tree = usvg::Tree::from_data(bytes, &usvg::Options::default(), &usvg::Resolvers::default())
-            .map_err(|e| Error::Other(format!("cannot parse svg: {e}")))?;
+            .map_err(|e| Error::Other(tf("codec.cannot_parse_svg", &[("error", &e)])))?;
         let size = tree.size().to_int_size();
         let (w, h) = (size.width(), size.height());
         ensure_fits(w, h, PixelFormat::Rgba8)?;
         let mut pixmap = tiny_skia::Pixmap::new(w, h)
-            .ok_or_else(|| Error::Other("svg has an empty size".into()))?;
+            .ok_or_else(|| Error::Other(t("codec.empty_svg").into()))?;
         resvg::render(&tree, tiny_skia::Transform::identity(), &mut pixmap.as_mut());
         // tiny-skia stores premultiplied alpha; the rest of the pipeline is straight alpha.
         let buffer = PixelBuffer::new(w, h, PixelFormat::Rgba8, pixmap.take_demultiplied())?;

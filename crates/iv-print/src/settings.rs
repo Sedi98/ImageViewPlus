@@ -10,7 +10,8 @@ const fn inch(v: f32) -> f32 {
     v * 72.0
 }
 
-/// A choice with a stable id (used in the settings file and for the buttons) and a label.
+/// A choice with a stable id (used in the settings file and for the buttons) and a label: a key of
+/// `locales/*.json`, or the text itself where no language changes it.
 macro_rules! choices {
     ($(#[$doc:meta])* $name:ident { $($variant:ident = $id:literal, $label:literal;)* }) => {
         $(#[$doc])*
@@ -39,8 +40,8 @@ choices!(Paper {
     A4 = "a4", "A4";
     A3 = "a3", "A3";
     A5 = "a5", "A5";
-    Letter = "letter", "Letter";
-    Legal = "legal", "Legal";
+    Letter = "letter", "print.letter";
+    Legal = "legal", "print.legal";
     Photo4x6 = "4x6", "4 × 6 in";
     Photo5x7 = "5x7", "5 × 7 in";
 });
@@ -61,18 +62,18 @@ impl Paper {
 }
 
 choices!(Layout {
-    Full = "full", "Full page";
-    Two = "grid-2", "2 per page";
-    Four = "grid-4", "4 per page";
-    Six = "grid-6", "6 per page";
-    Nine = "grid-9", "9 per page";
+    Full = "full", "print.full_page";
+    Two = "grid-2", "print.per_page_2";
+    Four = "grid-4", "print.per_page_4";
+    Six = "grid-6", "print.per_page_6";
+    Nine = "grid-9", "print.per_page_9";
     Photo9x13 = "photo-9x13", "9×13 cm";
     Photo10x15 = "photo-10x15", "10×15 cm";
     Photo13x18 = "photo-13x18", "13×18 cm";
     Photo20x25 = "photo-20x25", "20×25 cm";
-    Wallet = "wallet", "Wallet";
+    Wallet = "wallet", "print.wallet";
     Passport = "passport", "35×45 mm";
-    ContactSheet = "contact", "Contact sheet";
+    ContactSheet = "contact", "print.contact_sheet";
 });
 
 /// How a layout arranges the sheet.
@@ -110,23 +111,23 @@ impl Layout {
 choices!(
     /// How the picture takes its cell. `ActualSize` is 96 pixels to the inch.
     Scaling {
-        Fit = "fit", "Fit";
-        Fill = "fill", "Fill";
-        ActualSize = "actual", "Actual size";
+        Fit = "fit", "print.fit_whole";
+        Fill = "fill", "print.fill";
+        ActualSize = "actual", "action.actualSize";
     }
 );
 
 choices!(Orientation {
-    Auto = "auto", "Auto";
-    Portrait = "portrait", "Portrait";
-    Landscape = "landscape", "Landscape";
+    Auto = "auto", "print.auto";
+    Portrait = "portrait", "print.portrait";
+    Landscape = "landscape", "print.landscape";
 });
 
 choices!(Margins {
-    None = "none", "None";
-    Narrow = "narrow", "Narrow";
-    Normal = "normal", "Normal";
-    Wide = "wide", "Wide";
+    None = "none", "print.margin_none";
+    Narrow = "narrow", "print.margin_narrow";
+    Normal = "normal", "print.margin_normal";
+    Wide = "wide", "print.margin_wide";
 });
 
 impl Margins {

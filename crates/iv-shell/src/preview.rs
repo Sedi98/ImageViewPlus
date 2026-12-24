@@ -2,6 +2,7 @@
 //! go computes the full picture in the background and makes it one step of the edit. Every value
 //! is measured on the same base, so adjusting again does not work on what is already adjusted.
 
+use iv_i18n::t;
 use std::sync::{Arc, Weak};
 
 use gpui_kit::{AppContext as _, AsyncApp, Context, WeakEntity};
@@ -118,7 +119,7 @@ impl ViewerShell {
     pub(crate) fn refuse_while_previewing(&mut self, cx: &mut Context<Self>) -> bool {
         let busy = self.is_previewing();
         if busy {
-            self.state.set_notice("Still applying the change, try again in a moment");
+            self.state.set_notice(t("status.still_applying"));
             cx.notify();
         }
         busy
@@ -126,7 +127,7 @@ impl ViewerShell {
 
     /// Put `shown` on screen in place of the current picture, which stays as it is.
     pub(crate) fn show_preview(&mut self, shown: Arc<PixelBuffer>) -> std::result::Result<(u32, u32), String> {
-        let Some(surface) = &self.surface else { return Err("there is nothing to draw on".into()) };
+        let Some(surface) = &self.surface else { return Err(t("status.nothing_to_draw_on").into()) };
         let size = (shown.width(), shown.height());
         let mut surface = surface.borrow_mut();
         surface.set_preview(shown).map_err(|e| e.to_string())?;

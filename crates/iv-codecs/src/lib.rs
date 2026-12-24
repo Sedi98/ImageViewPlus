@@ -32,9 +32,7 @@ pub(crate) fn ensure_fits(width: u32, height: u32, format: PixelFormat) -> Resul
     if fits(width, height, format) {
         return Ok(());
     }
-    Err(Error::Other(format!(
-        "image is too large to open ({width}x{height}); it cannot be decoded at a reduced size"
-    )))
+    Err(Error::Other(iv_i18n::tf("codec.too_large", &[("width", &width), ("height", &height)])))
 }
 
 #[cfg(test)]

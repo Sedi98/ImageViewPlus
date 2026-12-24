@@ -2,6 +2,7 @@
 //! middle. Buttons dispatch the same actions as the hotkeys, to the
 //! viewer's focus, so there is one path per command.
 
+use iv_i18n::t;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu};
@@ -54,7 +55,7 @@ impl Toolbar {
 
         let edit = button("toolbar-edit", IconName::Pencil, "cropImage", edit_tip)
             .disabled(!self.has_image);
-        let edit = if narrow { edit } else { edit.label("Edit") };
+        let edit = if narrow { edit } else { edit.label(t("common.edit")) };
 
         let left = div()
             .id("toolbar")
@@ -68,7 +69,7 @@ impl Toolbar {
             .child(button("toolbar-delete", IconName::Trash, "deleteImage", delete_tip).ghost().disabled(!self.has_file))
             .child(button("toolbar-print", IconName::Printer, "printImage", print_tip).ghost().disabled(!self.has_image))
             .child(menu_button(
-                Button::new("toolbar-more").ghost().icon(Icon::new(IconName::Ellipsis)).tooltip("More"),
+                Button::new("toolbar-more").ghost().icon(Icon::new(IconName::Ellipsis)).tooltip(t("common.more")),
                 self.more,
                 self.focus.clone(),
             ));

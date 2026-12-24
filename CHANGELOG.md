@@ -4,6 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- A theme setting: follow the system, or always light or dark.
+- The interface in 21 languages, following the system's. Texts can be changed and languages added
+  with JSON files, without rebuilding.
+
 ## [0.1.0]
 
 First version.

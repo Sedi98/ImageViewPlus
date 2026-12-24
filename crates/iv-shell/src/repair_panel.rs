@@ -1,5 +1,6 @@
 //! The controls of the Repair tab, and the hint over the picture.
 
+use iv_i18n::t;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::accordion::Accordion;
 use gpui_kit::component::slider::Slider;
@@ -15,7 +16,7 @@ use crate::actions::SLIDER_CONTEXT;
 use crate::edit_panel::EditTab;
 use crate::viewer_shell::ViewerShell;
 
-const HINT: &str = "Circle or brush over the area you want to remove.";
+const HINT: &str = "repair.hint";
 
 impl ViewerShell {
     pub(crate) fn render_repair_controls(&self, cx: &Context<Self>) -> impl IntoElement {
@@ -31,13 +32,13 @@ impl ViewerShell {
                     .ok();
             })
             .item(|item| {
-                let name = div().min_w_0().truncate().child("Remove objects");
+                let name = div().min_w_0().truncate().child(t("repair.remove_objects"));
                 let title = div().flex().flex_1().min_w_0().items_center().justify_between().gap_2().child(name).child(
                     div()
                         .id("repair-info")
                         .flex_none()
                         .child(Icon::new(IconName::Info))
-                        .tooltip(|window, cx| Tooltip::new(HINT).build(window, cx)),
+                        .tooltip(|window, cx| Tooltip::new(t(HINT)).build(window, cx)),
                 );
                 item.icon(Icon::new(IconName::Eraser))
                     .title(title)
@@ -69,14 +70,14 @@ impl ViewerShell {
                     .items_center()
                     .gap_2()
                     .child(Icon::new(IconName::CircleDot).text_color(muted))
-                    .child(div().flex_1().child("Brush size"))
+                    .child(div().flex_1().child(t("repair.brush_size")))
                     .child(format!("{size:.0}")),
             )
             .child(
                 div().key_context(SLIDER_CONTEXT).child(
                     Slider::new(&self.repairing.brush)
                         .text_color(cx.theme().primary)
-                        .accessibility_label("Brush size")
+                        .accessibility_label(t("repair.brush_size"))
                         .disabled(self.is_comparing()),
                 ),
             )
@@ -94,9 +95,9 @@ impl ViewerShell {
         }
         let theme = cx.theme();
         let (icon, text) = if working {
-            (Spinner::new().into_any_element(), "Removing\u{2026}")
+            (Spinner::new().into_any_element(), t("repair.removing"))
         } else {
-            (Icon::new(IconName::Info).into_any_element(), HINT)
+            (Icon::new(IconName::Info).into_any_element(), t(HINT))
         };
         Some(
             div().absolute().left_0().right_0().bottom_4().flex().justify_center().px_4().child(

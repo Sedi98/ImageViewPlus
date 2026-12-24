@@ -130,56 +130,57 @@ impl fmt::Display for Hotkey {
     }
 }
 
-const SHOW_FILE_LABEL: &str = if cfg!(windows) {
-    "Show in Explorer"
+const SHOW_FILE_KEY: &str = if cfg!(windows) {
+    "action.showInExplorer.windows"
 } else if cfg!(target_os = "macos") {
-    "Reveal in Finder"
+    "action.showInExplorer.macos"
 } else {
-    "Show in file manager"
+    "action.showInExplorer.other"
 };
 
 /// An action the user can bind, with its default hotkeys.
 pub struct ActionDef {
     pub id: &'static str,
-    pub label: &'static str,
+    /// Key of the name in `locales/*.json`.
+    pub text_key: &'static str,
     pub defaults: &'static [&'static str],
 }
 
 pub const ACTIONS: &[ActionDef] = &[
-    ActionDef { id: "zoomIn", label: "Zoom in", defaults: &["Ctrl+=", "Ctrl+Plus"] },
-    ActionDef { id: "zoomOut", label: "Zoom out", defaults: &["Ctrl+-"] },
-    ActionDef { id: "fitToWindow", label: "Fit to window", defaults: &["Ctrl+0"] },
-    ActionDef { id: "actualSize", label: "Actual size", defaults: &["Ctrl+1"] },
-    ActionDef { id: "openFile", label: "Open file", defaults: &["Ctrl+O"] },
-    ActionDef { id: "nextImage", label: "Next image", defaults: &["Right", "PageDown"] },
-    ActionDef { id: "previousImage", label: "Previous image", defaults: &["Left", "PageUp"] },
-    ActionDef { id: "panLeft", label: "Pan left", defaults: &["Shift+Left"] },
-    ActionDef { id: "panRight", label: "Pan right", defaults: &["Shift+Right"] },
-    ActionDef { id: "panUp", label: "Pan up", defaults: &["Shift+Up"] },
-    ActionDef { id: "panDown", label: "Pan down", defaults: &["Shift+Down"] },
-    ActionDef { id: "overwriteImage", label: "Save the edit", defaults: &["Ctrl+S"] },
-    ActionDef { id: "saveImage", label: "Save image as", defaults: &["Ctrl+Shift+S"] },
-    ActionDef { id: "openSettings", label: "Settings", defaults: &["Ctrl+Comma"] },
-    ActionDef { id: "colorPicker", label: "Color picker", defaults: &["Ctrl+Shift+C"] },
-    ActionDef { id: "cropImage", label: "Crop image", defaults: &["Ctrl+Shift+X"] },
-    ActionDef { id: "rotateRight", label: "Rotate right", defaults: &["Ctrl+R"] },
-    ActionDef { id: "rotateLeft", label: "Rotate left", defaults: &["Ctrl+L"] },
-    ActionDef { id: "resizeImage", label: "Resize image", defaults: &["Ctrl+Shift+R"] },
-    ActionDef { id: "printImage", label: "Print image", defaults: &["Ctrl+P"] },
-    ActionDef { id: "playPause", label: "Play or pause animation", defaults: &["Space"] },
-    ActionDef { id: "previousFrame", label: "Previous frame", defaults: &["Comma"] },
-    ActionDef { id: "nextFrame", label: "Next frame", defaults: &["."] },
-    ActionDef { id: "deleteImage", label: "Delete image", defaults: &["Delete"] },
-    ActionDef { id: "copyImage", label: "Copy image", defaults: &["Ctrl+C"] },
-    ActionDef { id: "showInExplorer", label: SHOW_FILE_LABEL, defaults: &["Ctrl+Shift+F"] },
-    ActionDef { id: "imageInfo", label: "Image info", defaults: &["Ctrl+I"] },
-    ActionDef { id: "fullScreen", label: "Full screen", defaults: &["F11"] },
-    ActionDef { id: "filmstrip", label: "Show or hide filmstrip", defaults: &["Ctrl+T"] },
-    ActionDef { id: "slideshow", label: "Start or stop slideshow", defaults: &["F5"] },
-    ActionDef { id: "projector", label: "Show or hide projector window", defaults: &["F9"] },
-    ActionDef { id: "externalTool", label: "Run the first external tool", defaults: &["Ctrl+Shift+E"] },
-    ActionDef { id: "undo", label: "Undo the edit", defaults: &["Ctrl+Z"] },
-    ActionDef { id: "redo", label: "Redo the edit", defaults: &["Ctrl+Y"] },
+    ActionDef { id: "zoomIn", text_key: "action.zoomIn", defaults: &["Ctrl+=", "Ctrl+Plus"] },
+    ActionDef { id: "zoomOut", text_key: "action.zoomOut", defaults: &["Ctrl+-"] },
+    ActionDef { id: "fitToWindow", text_key: "action.fitToWindow", defaults: &["Ctrl+0"] },
+    ActionDef { id: "actualSize", text_key: "action.actualSize", defaults: &["Ctrl+1"] },
+    ActionDef { id: "openFile", text_key: "action.openFile", defaults: &["Ctrl+O"] },
+    ActionDef { id: "nextImage", text_key: "action.nextImage", defaults: &["Right", "PageDown"] },
+    ActionDef { id: "previousImage", text_key: "action.previousImage", defaults: &["Left", "PageUp"] },
+    ActionDef { id: "panLeft", text_key: "action.panLeft", defaults: &["Shift+Left"] },
+    ActionDef { id: "panRight", text_key: "action.panRight", defaults: &["Shift+Right"] },
+    ActionDef { id: "panUp", text_key: "action.panUp", defaults: &["Shift+Up"] },
+    ActionDef { id: "panDown", text_key: "action.panDown", defaults: &["Shift+Down"] },
+    ActionDef { id: "overwriteImage", text_key: "action.overwriteImage", defaults: &["Ctrl+S"] },
+    ActionDef { id: "saveImage", text_key: "action.saveImage", defaults: &["Ctrl+Shift+S"] },
+    ActionDef { id: "openSettings", text_key: "action.openSettings", defaults: &["Ctrl+Comma"] },
+    ActionDef { id: "colorPicker", text_key: "action.colorPicker", defaults: &["Ctrl+Shift+C"] },
+    ActionDef { id: "cropImage", text_key: "action.cropImage", defaults: &["Ctrl+Shift+X"] },
+    ActionDef { id: "rotateRight", text_key: "action.rotateRight", defaults: &["Ctrl+R"] },
+    ActionDef { id: "rotateLeft", text_key: "action.rotateLeft", defaults: &["Ctrl+L"] },
+    ActionDef { id: "resizeImage", text_key: "action.resizeImage", defaults: &["Ctrl+Shift+R"] },
+    ActionDef { id: "printImage", text_key: "action.printImage", defaults: &["Ctrl+P"] },
+    ActionDef { id: "playPause", text_key: "action.playPause", defaults: &["Space"] },
+    ActionDef { id: "previousFrame", text_key: "action.previousFrame", defaults: &["Comma"] },
+    ActionDef { id: "nextFrame", text_key: "action.nextFrame", defaults: &["."] },
+    ActionDef { id: "deleteImage", text_key: "action.deleteImage", defaults: &["Delete"] },
+    ActionDef { id: "copyImage", text_key: "action.copyImage", defaults: &["Ctrl+C"] },
+    ActionDef { id: "showInExplorer", text_key: SHOW_FILE_KEY, defaults: &["Ctrl+Shift+F"] },
+    ActionDef { id: "imageInfo", text_key: "action.imageInfo", defaults: &["Ctrl+I"] },
+    ActionDef { id: "fullScreen", text_key: "action.fullScreen", defaults: &["F11"] },
+    ActionDef { id: "filmstrip", text_key: "action.filmstrip", defaults: &["Ctrl+T"] },
+    ActionDef { id: "slideshow", text_key: "action.slideshow", defaults: &["F5"] },
+    ActionDef { id: "projector", text_key: "action.projector", defaults: &["F9"] },
+    ActionDef { id: "externalTool", text_key: "action.externalTool", defaults: &["Ctrl+Shift+E"] },
+    ActionDef { id: "undo", text_key: "action.undo", defaults: &["Ctrl+Z"] },
+    ActionDef { id: "redo", text_key: "action.redo", defaults: &["Ctrl+Y"] },
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -11,6 +11,7 @@ workspace = true
 moxcms = "0.9"
 
 [dependencies]
+iv-i18n = { path = "../iv-i18n" }
 iv-core = { path = "../iv-core" }
 iv-color = { path = "../iv-color" }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "hdr", "exr"] }

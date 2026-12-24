@@ -1,6 +1,7 @@
 //! JPEG XL through `jxl-oxide`. The decoder turns the picture as its header says, and converts
 //! its colours: to sRGB here, unless the file is HDR, whose signal goes the way an HDR PNG's does.
 
+use iv_i18n::tf;
 use std::sync::Arc;
 
 use iv_core::{
@@ -13,7 +14,7 @@ use crate::raster::{ANIMATION_BYTE_CEILING, frame_delay};
 use crate::ensure_fits;
 
 fn cannot(e: impl std::fmt::Display) -> Error {
-    Error::Other(format!("cannot decode JPEG XL: {e}"))
+    Error::Other(tf("codec.cannot_decode_jxl", &[("error", &e)]))
 }
 
 /// The bare codestream, or the box container around it.

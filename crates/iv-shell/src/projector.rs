@@ -2,6 +2,7 @@
 //! screen on another monitor when there is one. It follows the main window and closes with it.
 //! It has its own surface, as size, scale and monitor profile belong to a window.
 
+use iv_i18n::{t, tf};
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -36,7 +37,7 @@ fn other_display<T: PartialEq + Copy>(all: &[T], main: Option<T>) -> Option<T> {
 }
 
 /// The native name, for the task bar and Alt+Tab; the title bar shows the same.
-const TITLE: &str = "ImageViewPlus - projector";
+const TITLE_KEY: &str = "window.projector";
 
 /// Full screen on `target`; without one, an ordinary window to drag or make full screen, so
 /// that the main window is never covered.
@@ -96,7 +97,7 @@ fn open(shell: WeakEntity<ViewerShell>, main: Option<DisplayId>, cx: &mut App) {
     let opening = gpui_kit::open_window(options, cx, move |window, cx| {
         let projector = cx.new(|cx| Projector::new(source.upgrade(), window, cx));
         let handle = window.window_handle();
-        window.set_window_title(TITLE);
+        window.set_window_title(t(TITLE_KEY));
         cx.observe_release(&projector, move |_, cx| {
             source.update(cx, |shell, cx| shell.projector_closed(handle, cx)).ok();
         })
@@ -113,7 +114,7 @@ fn open(shell: WeakEntity<ViewerShell>, main: Option<DisplayId>, cx: &mut App) {
                     Ok((handle, _)) => shell.projection = Some(Projection::Open(handle)),
                     Err(e) => {
                         shell.projection = None;
-                        shell.state.set_error(format!("Cannot open the projector window: {e}"));
+                        shell.state.set_error(tf("status.cannot_projector", &[("error", &e)]));
                     }
                 }
                 cx.notify();
@@ -236,7 +237,7 @@ impl Render for Projector {
             .size_full()
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
-            .children((!window.is_fullscreen()).then(|| TitleBar::new().child(TITLE)))
+            .children((!window.is_fullscreen()).then(|| TitleBar::new().child(t(TITLE_KEY))))
             // no canvas without a picture: an empty surface never gets clean and would repaint forever
             .child(div().flex_1().min_h_0().children(
                 self.surface

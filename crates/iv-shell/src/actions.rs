@@ -130,6 +130,8 @@ pub fn apply_hotkeys(user: &BTreeMap<String, String>, cx: &mut App) -> Resolved 
 
 /// Register the default key bindings. Call once, after `gpui_kit::init`.
 pub fn init(cx: &mut App) {
+    // the component library's own texts, where it has the language
+    gpui_kit::component::set_locale(iv_i18n::language());
     apply_hotkeys(&BTreeMap::new(), cx);
     // deeper than the viewer's context, so these win whatever the user binds there
     cx.bind_keys(SLIDER_KEYS.map(|key| KeyBinding::new(key, NoAction, Some(SLIDER_CONTEXT))));

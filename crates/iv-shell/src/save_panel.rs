@@ -1,6 +1,7 @@
 //! What "Save as" asks before the system's file dialog, which cannot offer it: the format, and how
 //! much a JPEG may lose.
 
+use iv_i18n::t;
 use gpui_kit::component::{ActiveTheme, Sizable as _, button::{Button, ButtonVariants as _}};
 use gpui_kit::{Context, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Render, Styled as _, Window, div};
 use iv_codecs::{JPEG_QUALITY, SaveFormat};
@@ -26,10 +27,10 @@ const FORMATS: &[(SaveFormat, &str, &str)] = &[
 ];
 
 const QUALITIES: &[(u8, &str, &str)] = &[
-    (60, "quality-60", "Low (60)"),
-    (80, "quality-80", "Good (80)"),
-    (JPEG_QUALITY, "quality-high", "High (92)"),
-    (100, "quality-100", "Best (100)"),
+    (60, "quality-60", "save.quality_low"),
+    (80, "quality-80", "save.quality_good"),
+    (JPEG_QUALITY, "quality-high", "save.quality_high"),
+    (100, "quality-100", "save.quality_best"),
 ];
 
 pub(crate) struct SavePanel {
@@ -56,16 +57,16 @@ impl Render for SavePanel {
             formats = formats.child(if self.choice.format == format { b.primary() } else { b });
         }
         let note = match self.choice.format {
-            SaveFormat::Png => "Keeps every pixel.",
-            SaveFormat::Jpeg => "Smaller files; some detail is lost, and transparency becomes white.",
-            SaveFormat::WebP => "Lossless: keeps every pixel.",
-            SaveFormat::Bmp => "Uncompressed.",
+            SaveFormat::Png => t("save.png_note"),
+            SaveFormat::Jpeg => t("save.jpeg_note"),
+            SaveFormat::WebP => t("save.webp_note"),
+            SaveFormat::Bmp => t("save.bmp_note"),
         };
         let mut body = div().id("save-options").track_focus(&self.focus).flex().flex_col().gap_2().pt_2().child(formats);
         if self.choice.format == SaveFormat::Jpeg {
             let mut qualities = div().flex().flex_wrap().gap_1();
             for &(quality, id, label) in QUALITIES {
-                let b = Button::new(id).small().label(label).on_click(cx.listener(move |this, _, _, cx| {
+                let b = Button::new(id).small().label(t(label)).on_click(cx.listener(move |this, _, _, cx| {
                     this.choice.quality = quality;
                     cx.notify();
                 }));

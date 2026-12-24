@@ -1,6 +1,7 @@
 //! Saving the shown picture: "Save as" to a new file, and "Save" over the file it was edited
 //! from, which asks first and refuses what would lose something.
 
+use iv_i18n::{t, tf};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -47,23 +48,23 @@ impl ViewerShell {
         // taken now: by the time the dialog answers, another file may be on screen
         let screen = self.screen_of(&image);
         let dir = source.as_deref().and_then(Path::parent).map_or_else(std::env::temp_dir, Path::to_path_buf);
-        let name = self.state.file_name().unwrap_or("image").to_owned();
+        let name = self.state.file_name().unwrap_or(t("common.image")).to_owned();
         // an edit must not propose to replace the file it was made from
         let mark = if self.editing.is_some() {
-            " (edited)"
+            format!(" ({})", t("save.mark_edited"))
         } else if screen.hdr_file {
             // nor an 8-bit copy the HDR file it was taken from
-            " (SDR)"
+            " (SDR)".to_owned()
         } else {
-            ""
+            String::new()
         };
         let choice = self.save_choice;
         let panel = cx.new(|cx| SavePanel::new(choice, cx));
-        let title = "Save image as".to_owned();
-        self.ask(title, panel.clone(), "Choose file\u{2026}", window, cx, move |this, _, cx| {
+        let title = t("save.title").to_owned();
+        self.ask(title, panel.clone(), t("save.choose_file"), window, cx, move |this, _, cx| {
             let choice = panel.read(cx).choice;
             this.save_choice = choice;
-            let suggested = save_file_name(&name, mark, extension_of(choice.format), source.as_deref());
+            let suggested = save_file_name(&name, &mark, extension_of(choice.format), source.as_deref());
             this.choose_destination(choice, dir.clone(), &suggested, image.clone(), screen, source.clone(), cx);
         });
     }
@@ -84,7 +85,7 @@ impl ViewerShell {
             let chosen = match destination.await {
                 Ok(Ok(Some(path))) => named(path, choice.format),
                 Ok(Ok(None)) => return,
-                _ => Err("cannot ask where to save the image".to_owned()),
+                _ => Err(t("save.cannot_ask").to_owned()),
             };
             this.update(cx, |this, cx| match chosen {
                 Ok((path, format)) => this.write(path, Target::New(format, choice.quality), image, screen, source, cx),
@@ -115,7 +116,7 @@ impl ViewerShell {
             return;
         };
         if !status.dirty {
-            self.state.set_notice("No changes to save");
+            self.state.set_notice(t("status.no_changes"));
             cx.notify();
             return;
         }
@@ -126,7 +127,7 @@ impl ViewerShell {
             let checked = cx
                 .background_spawn(async move {
                     if hdr {
-                        return Err(RANGE_LOST.to_owned());
+                        return Err(t("save.range_lost").to_owned());
                     }
                     let bytes = std::fs::read(&file).map_err(|e| e.to_string())?;
                     iv_codecs::overwrite_format(&bytes).map(|_| ())
@@ -149,18 +150,18 @@ impl ViewerShell {
     }
 
     fn confirm_overwrite(&mut self, path: PathBuf, image: Arc<PixelBuffer>, window: &mut Window, cx: &mut Context<Self>) {
-        let title = format!("Save over \"{}\"?", file_name(&path));
-        let text = "The original file is replaced. This cannot be undone.";
-        self.ask(title, SharedString::from(text), "Save", window, cx, move |this, _, cx| {
+        let title = tf("save.over_title", &[("name", &file_name(&path))]);
+        let text = t("save.over_message");
+        self.ask(title, SharedString::from(text), t("common.save"), window, cx, move |this, _, cx| {
             let screen = this.screen_of(&image);
             this.write(path.clone(), Target::Over, image.clone(), screen, Some(path.clone()), cx);
         });
     }
 
     fn refuse_overwrite(&mut self, path: &Path, reason: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let title = format!("Cannot save over \"{}\"", file_name(path));
-        let text = format!("The file is kept as it is: {reason}. You can save a copy instead.");
-        self.ask(title, SharedString::from(text), "Save as\u{2026}", window, cx, |this, window, cx| this.save_image(window, cx));
+        let title = tf("save.cannot_over_title", &[("name", &file_name(path))]);
+        let text = tf("save.cannot_over_message", &[("reason", &reason)]);
+        self.ask(title, SharedString::from(text), t("common.save_as"), window, cx, |this, window, cx| this.save_image(window, cx));
     }
 
     /// A dialog with one action beside Cancel. The keys go back to the image either way.
@@ -182,7 +183,7 @@ impl ViewerShell {
                 .confirm()
                 .title(title.clone())
                 .description(body.clone())
-                .button_props(DialogButtonProps::default().ok_text(action).ok_variant(ButtonVariant::Primary))
+                .button_props(DialogButtonProps::default().ok_text(action).ok_variant(ButtonVariant::Primary).cancel_text(t("common.cancel")))
                 .on_ok(move |_, window, cx| {
                     // after the dialog has closed and given the focus back to what may be gone;
                     // the action may open a dialog of its own, which this one must not take along
@@ -223,7 +224,7 @@ impl ViewerShell {
                             if onto_source {
                                 // the file's own bytes do not tell: an 8-bit PNG can be HDR
                                 if screen.hdr_file {
-                                    return Err(RANGE_LOST.to_owned());
+                                    return Err(t("save.range_lost").to_owned());
                                 }
                                 iv_codecs::overwrite_format(&bytes)?;
                             }
@@ -233,7 +234,7 @@ impl ViewerShell {
                         (Target::New(format, quality), _) => (format, quality, None),
                         (Target::Over, Some(Ok(bytes))) => (iv_codecs::overwrite_format(&bytes)?, JPEG_QUALITY, Some(bytes)),
                         (Target::Over, Some(Err(e))) => return Err(e.to_string()),
-                        (Target::Over, None) => return Err("there is no file to save over".to_owned()),
+                        (Target::Over, None) => return Err(t("save.no_file_over").to_owned()),
                     };
                     write_atomic(&file, &iv_codecs::encode(&*screen.shown.image(&pixels)?, format, quality, original.as_deref())?)
                 })
@@ -269,8 +270,8 @@ impl ViewerShell {
                 self.open_path(path.clone(), cx);
             }
         }
-        let mapped = if saved.format() == PixelFormat::Rgba8 { "" } else { " (tone mapped to 8 bits)" };
-        self.state.set_notice(format!("Saved {}{mapped}", path.display()));
+        let note = if saved.format() == PixelFormat::Rgba8 { "status.saved" } else { "status.saved_mapped" };
+        self.state.set_notice(tf(note, &[("path", &path.display())]));
         cx.notify();
     }
 
@@ -282,12 +283,10 @@ impl ViewerShell {
     }
 
     fn save_failed(&mut self, reason: &str, cx: &mut Context<Self>) {
-        self.state.set_notice(format!("Cannot save: {reason}"));
+        self.state.set_notice(tf("status.cannot_save", &[("error", &reason)]));
         cx.notify();
     }
 }
-
-const RANGE_LOST: &str = "it is an HDR picture, and the range would be lost";
 
 /// What a write needs to know about the picture as it was when the user asked for it.
 #[derive(Clone, Copy)]
@@ -312,13 +311,13 @@ fn named(path: PathBuf, chosen: SaveFormat) -> Result<(PathBuf, SaveFormat), Str
     let Some(extension) = path.extension() else {
         let path = path.with_extension(extension_of(chosen));
         if path.exists() {
-            return Err(format!("\"{}\" already exists", file_name(&path)));
+            return Err(tf("save.exists", &[("name", &file_name(&path))]));
         }
         return Ok((path, chosen));
     };
     match SaveFormat::from_extension(&extension.to_string_lossy()) {
         Some(format) => Ok((path, format)),
-        None => Err("use a name ending in .png, .jpg, .bmp or .webp".to_owned()),
+        None => Err(t("save.bad_extension").to_owned()),
     }
 }
 
